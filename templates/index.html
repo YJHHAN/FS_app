@@ -454,6 +454,65 @@
       font-size: .9rem;
       margin-bottom: 20px;
     }
+
+    /* ── 모바일 반응형 ── */
+    @media (max-width: 640px) {
+      header {
+        padding: 16px 18px;
+        gap: 10px;
+      }
+      header h1 { font-size: 1.1rem; }
+      header p  { font-size: .78rem; }
+      header svg { width: 28px; height: 28px; }
+
+      main { padding: 16px 12px 40px; }
+
+      .search-card { padding: 18px 16px; }
+
+      #filterRow {
+        padding: 16px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .filter-group select, .filter-group input { width: 100%; }
+      #queryBtn { width: 100%; margin-top: 4px; padding: 12px; font-size: 1rem; }
+
+      #summaryRow {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .summary-card { padding: 14px 14px; }
+      .summary-card .s-value { font-size: 1rem; }
+
+      #chartArea { padding: 16px 12px; }
+      #tableArea  { padding: 16px 12px; overflow-x: auto; }
+
+      .tab-bar {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+      }
+      .tab-btn { padding: 8px 14px; font-size: .82rem; white-space: nowrap; }
+
+      #aiBtn { margin-left: 0; width: 100%; justify-content: center; }
+
+      .fs-toggle { width: 100%; }
+      .fs-btn { flex: 1; text-align: center; }
+
+      .chart-container { height: 260px; }
+
+      .data-table { font-size: .78rem; }
+      .data-table thead th,
+      .data-table tbody td { padding: 8px 8px; }
+
+      #aiSection { padding: 18px 14px; }
+    }
+
+    @media (max-width: 380px) {
+      #summaryRow { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
