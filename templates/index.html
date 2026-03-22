@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>재무제표 시각화</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-light: #dbeafe;
+      --secondary: #64748b;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 2px 8px rgba(0,0,0,.08);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 60%, #3b82f6 100%);
+      color: #fff;
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(37,99,235,.35);
+    }
+    header svg { flex-shrink: 0; }
+    header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.3px; }
+    header p  { font-size: .85rem; opacity: .8; margin-top: 2px; }
+
+    /* ── Main layout ── */
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 60px; }
+
+    /* ── Search card ── */
+    .search-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    .search-label {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--secondary);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 10px;
+    }
+    .search-wrapper { position: relative; }
+    #searchInput {
+      width: 100%;
+      padding: 14px 48px 14px 18px;
+      font-size: 1rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    #searchInput:focus { border-color: var(--primary); }
+    .search-icon {
+      position: absolute;
+      right: 16px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.12);
+      max-height: 280px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+    }
+    .dropdown-item {
+      padding: 12px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background .15s;
+    }
+    .dropdown-item:hover { background: var(--primary-light); }
+    .dropdown-item:not(:last-child) { border-bottom: 1px solid var(--border); }
+    .corp-name { font-weight: 600; }
+    .corp-meta { font-size: .78rem; color: var(--muted); }
+    .badge {
+      font-size: .72rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ── Selected company ── */
+    #selectedInfo {
+      margin-top: 16px;
+      padding: 14px 18px;
+      background: var(--primary-light);
+      border-radius: 10px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+    #selectedInfo .corp-badge {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    #selectedInfo .corp-detail {
+      font-size: .82rem;
+      color: var(--secondary);
+    }
+
+    /* ── Filter row ── */
+    #filterRow {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 32px;
+      margin-bottom: 24px;
+      display: none;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 5px; }
+    .filter-group label { font-size: .75rem; font-weight: 600; color: var(--secondary); text-transform: uppercase; }
+    .filter-group select, .filter-group input {
+      padding: 9px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: .9rem;
+      outline: none;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+    .filter-group select:focus, .filter-group input:focus { border-color: var(--primary); }
+    #queryBtn {
+      margin-top: 18px;
+      padding: 10px 28px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+    }
+    #queryBtn:hover { background: #1d4ed8; }
+    #queryBtn:active { transform: scale(.97); }
+    #queryBtn:disabled { background: var(--muted); cursor: not-allowed; }
+
+    /* ── Summary cards ── */
+    #summaryRow {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .summary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+    }
+    .summary-card .s-label { font-size: .75rem; color: var(--secondary); margin-bottom: 6px; }
+    .summary-card .s-value { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+    .summary-card .s-unit  { font-size: .72rem; color: var(--muted); margin-left: 4px; }
+    .summary-card .s-change { font-size: .78rem; margin-top: 4px; }
+    .up   { color: var(--success); }
+    .down { color: var(--danger); }
+
+    /* ── Chart area ── */
+    #chartArea {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+    }
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      padding: 9px 22px;
+      border: none;
+      background: none;
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: color .2s, border-color .2s;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .fs-toggle {
+      display: flex;
+      gap: 0;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      width: fit-content;
+    }
+    .fs-btn {
+      padding: 7px 20px;
+      border: none;
+      background: var(--bg);
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--secondary);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .fs-btn.active { background: var(--primary); color: #fff; }
+
+    .chart-container { position: relative; height: 360px; }
+
+    /* ── Table ── */
+    #tableArea {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 32px;
+    }
+    #tableArea h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+    }
+    .data-table thead th {
+      background: var(--bg);
+      padding: 10px 14px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--secondary);
+      border-bottom: 2px solid var(--border);
+    }
+    .data-table thead th:first-child { text-align: left; }
+    .data-table tbody td {
+      padding: 10px 14px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .data-table tbody td:first-child { text-align: left; }
+    .data-table tbody tr:hover { background: #f0f7ff; }
+
+    /* ── 재무제표 구분선 ── */
+    .data-table .section-header td {
+      background: #1e293b;
+      color: #fff;
+      font-weight: 700;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 10px 14px;
+    }
+
+    /* ── 계층 행 스타일 ── */
+    /* 합계·소계: 파란 강조 */
+    .row-total td { background: #eff6ff; font-weight: 700; }
+    .row-total td:first-child {
+      color: var(--primary);
+      padding-left: 14px !important;
+      border-left: 3px solid var(--primary);
+    }
+    /* 대분류 섹션: 진한 회색 */
+    .row-section td { background: #f1f5f9; font-weight: 600; color: #334155; }
+    .row-section td:first-child { padding-left: 20px !important; }
+    /* 소분류: 들여쓰기 */
+    .row-sub td { font-weight: 500; color: #475569; }
+    .row-sub td:first-child { padding-left: 32px !important; font-weight: 500 !important; }
+    /* 세부 항목: 가장 들여쓰기 */
+    .row-detail td { color: #64748b; }
+    .row-detail td:first-child { padding-left: 48px !important; font-weight: 400 !important; }
+
+    .unit-note { font-size: .75rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+
+    /* ── AI 분석 버튼 ── */
+    #aiBtn {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 20px;
+      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      margin-left: auto;
+      margin-bottom: 24px;
+      white-space: nowrap;
+    }
+    #aiBtn:hover  { opacity: .9; }
+    #aiBtn:active { transform: scale(.97); }
+    #aiBtn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── AI 분석 섹션 ── */
+    #aiSection {
+      display: none;
+      background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+      border: 1.5px solid #c4b5fd;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 32px;
+      margin-top: 24px;
+    }
+    .ai-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid #ddd6fe;
+    }
+    .ai-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #5b21b6;
+    }
+    .ai-header .ai-model-tag {
+      font-size: .72rem;
+      font-weight: 600;
+      background: #ddd6fe;
+      color: #5b21b6;
+      padding: 2px 10px;
+      border-radius: 99px;
+    }
+    #aiContent {
+      font-size: .9rem;
+      line-height: 1.85;
+      color: #374151;
+    }
+    #aiContent h1, #aiContent h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #3730a3;
+      margin: 18px 0 8px;
+    }
+    #aiContent h3 {
+      font-size: .92rem;
+      font-weight: 700;
+      color: #4338ca;
+      margin: 14px 0 6px;
+    }
+    #aiContent p { margin-bottom: 10px; }
+    #aiContent ul, #aiContent ol { padding-left: 22px; margin-bottom: 10px; }
+    #aiContent li { margin-bottom: 5px; }
+    #aiContent strong { color: #1d4ed8; font-weight: 700; }
+    #aiContent table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: .84rem;
+    }
+    #aiContent table th {
+      background: #ede9fe;
+      padding: 8px 12px;
+      text-align: left;
+      font-weight: 700;
+      color: #4c1d95;
+      border: 1px solid #c4b5fd;
+    }
+    #aiContent table td {
+      padding: 7px 12px;
+      border: 1px solid #ddd6fe;
+      color: #374151;
+    }
+    #aiContent table tr:nth-child(even) td { background: #faf5ff; }
+    .ai-loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #6d28d9;
+      font-weight: 600;
+      font-size: .9rem;
+    }
+    .ai-loading-spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid #ddd6fe;
+      border-top-color: #7c3aed;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* ── Loading / Error ── */
+    #loadingOverlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #errorMsg {
+      display: none;
+      padding: 14px 20px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      color: var(--danger);
+      font-size: .9rem;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <span style="color:var(--secondary);font-size:.9rem;">데이터를 불러오는 중...</span>
+</div>
+
+<!-- Header -->
+<header>
+  <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+    <rect width="36" height="36" rx="10" fill="rgba(255,255,255,0.15)"/>
+    <rect x="7" y="22" width="5" height="8" rx="1.5" fill="#fff"/>
+    <rect x="15" y="16" width="5" height="14" rx="1.5" fill="#fff" opacity=".85"/>
+    <rect x="23" y="10" width="5" height="20" rx="1.5" fill="#fff" opacity=".7"/>
+    <polyline points="9.5,21 17.5,15 25.5,9" stroke="#facc15" stroke-width="2" stroke-linecap="round" fill="none"/>
+  </svg>
+  <div>
+    <h1>재무제표 시각화 대시보드</h1>
+    <p>OPEN DART 공시 데이터 기반 · 단일회사 주요계정</p>
+  </div>
+</header>
+
+<main>
+  <!-- Error -->
+  <div id="errorMsg"></div>
+
+  <!-- Search -->
+  <div class="search-card">
+    <div class="search-label">회사 검색</div>
+    <div class="search-wrapper">
+      <input id="searchInput" type="text" placeholder="회사명을 입력하세요 (예: 삼성전자, 카카오, LG)" autocomplete="off" />
+      <svg class="search-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <div id="dropdown"></div>
+    </div>
+    <div id="selectedInfo">
+      <svg width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <div>
+        <div class="corp-badge" id="selCorpName"></div>
+        <div class="corp-detail" id="selCorpDetail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div id="filterRow">
+    <div class="filter-group">
+      <label>사업연도</label>
+      <select id="yearSelect"></select>
+    </div>
+    <div class="filter-group">
+      <label>보고서 종류</label>
+      <select id="reportSelect">
+        <option value="11011">사업보고서 (연간)</option>
+        <option value="11012">반기보고서</option>
+        <option value="11013">1분기 보고서</option>
+        <option value="11014">3분기 보고서</option>
+      </select>
+    </div>
+    <button id="queryBtn">조회하기</button>
+  </div>
+
+  <!-- Summary cards -->
+  <div id="summaryRow">
+    <div class="summary-card">
+      <div class="s-label">매출액</div>
+      <div><span class="s-value" id="s-sales">-</span><span class="s-unit">억원</span></div>
+      <div class="s-change" id="s-sales-chg"></div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">영업이익</div>
+      <div><span class="s-value" id="s-oi">-</span><span class="s-unit">억원</span></div>
+      <div class="s-change" id="s-oi-chg"></div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">당기순이익</div>
+      <div><span class="s-value" id="s-ni">-</span><span class="s-unit">억원</span></div>
+      <div class="s-change" id="s-ni-chg"></div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">자본총계</div>
+      <div><span class="s-value" id="s-equity">-</span><span class="s-unit">억원</span></div>
+      <div class="s-change" id="s-equity-chg"></div>
+    </div>
+  </div>
+
+  <!-- Chart area -->
+  <div id="chartArea">
+    <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+      <div class="tab-bar" style="flex:1; min-width:240px;">
+        <button class="tab-btn active" data-tab="BS">재무상태표</button>
+        <button class="tab-btn" data-tab="IS">손익계산서</button>
+        <button class="tab-btn" data-tab="CF">현금흐름표</button>
+        <button class="tab-btn" data-tab="SCE">자본변동표</button>
+      </div>
+      <button id="aiBtn" onclick="requestAI()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+          <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/>
+          <circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+        Gemini AI 분석
+      </button>
+    </div>
+    <div class="fs-toggle">
+      <button class="fs-btn active" data-fs="CFS">연결재무제표</button>
+      <button class="fs-btn" data-fs="OFS">별도재무제표</button>
+    </div>
+    <div class="chart-container">
+      <canvas id="mainChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div id="tableArea">
+    <h3>상세 데이터</h3>
+    <div class="unit-note">단위: 억원 (원화, 소수점 이하 반올림)</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>계정명</th>
+          <th id="th-cur">당기</th>
+          <th id="th-prv">전기</th>
+          <th id="th-prv2">전전기</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- AI 분석 섹션 -->
+  <div id="aiSection">
+    <div class="ai-header">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+        <circle cx="9" cy="14" r="1" fill="#7c3aed" stroke="none"/>
+        <circle cx="15" cy="14" r="1" fill="#7c3aed" stroke="none"/>
+      </svg>
+      <h3>Gemini AI 재무 분석</h3>
+      <span class="ai-model-tag">gemini-2.0-flash</span>
+    </div>
+    <div id="aiContent"></div>
+  </div>
+</main>
+
+<script>
+  /* ─── 전역 상태 ─── */
+  let selectedCorp = null;
+  let allData   = [];   // DART API 원본 데이터 (3개 연도 합산)
+  let baseYear  = null; // 사용자가 선택한 연도(당기)
+  let currentTab = 'BS';
+  let currentFs  = 'CFS';
+  let chartInstance = null;
+  let searchTimer = null;
+
+  /* ─── 유틸 ─── */
+  function parseAmt(str) {
+    if (!str || str === '') return null;
+    const n = parseFloat(str.replace(/,/g, ''));
+    return isNaN(n) ? null : n / 1e8; // → 억원
+  }
+
+  // thstrm_amount가 0·null이면 thstrm_add_amount(YTD 누적) 폴백
+  function getRowAmt(row) {
+    if (!row) return null;
+    const v = parseAmt(row.thstrm_amount);
+    if (v !== null && v !== 0) return v;
+    return parseAmt(row.thstrm_add_amount);
+  }
+
+  function fmtNum(n) {
+    if (n === null || n === undefined) return '-';
+    return Math.round(n).toLocaleString('ko-KR');
+  }
+
+  function pctChange(cur, prv) {
+    if (!cur || !prv || prv === 0) return null;
+    return ((cur - prv) / Math.abs(prv)) * 100;
+  }
+
+  function renderChange(elId, cur, prv) {
+    const pct = pctChange(cur, prv);
+    const el = document.getElementById(elId);
+    if (pct === null) { el.textContent = ''; return; }
+    const sign = pct >= 0 ? '+' : '';
+    el.className = 's-change ' + (pct >= 0 ? 'up' : 'down');
+    el.textContent = `전기 대비 ${sign}${pct.toFixed(1)}%`;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  function setLoading(on) {
+    document.getElementById('loadingOverlay').style.display = on ? 'flex' : 'none';
+  }
+
+  /* ─── 연도 드롭다운 ─── */
+  (function buildYearSelect() {
+    const sel = document.getElementById('yearSelect');
+    const curYear = new Date().getFullYear();
+    for (let y = curYear - 1; y >= 2015; y--) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y + '년';
+      sel.appendChild(opt);
+    }
+  })();
+
+  /* ─── 검색 ─── */
+  const searchInput = document.getElementById('searchInput');
+  const dropdown    = document.getElementById('dropdown');
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const q = searchInput.value.trim();
+    if (!q) { dropdown.style.display = 'none'; return; }
+    searchTimer = setTimeout(() => fetchSearch(q), 200);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrapper')) dropdown.style.display = 'none';
+  });
+
+  async function fetchSearch(q) {
+    const res  = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    const list = await res.json();
+    renderDropdown(list);
+  }
+
+  function renderDropdown(list) {
+    if (!list.length) { dropdown.style.display = 'none'; return; }
+    dropdown.innerHTML = list.map(c => `
+      <div class="dropdown-item" data-code="${c.corp_code}"
+           data-name="${c.corp_name}" data-stock="${c.stock_code || ''}"
+           data-eng="${c.corp_eng_name || ''}">
+        <div>
+          <div class="corp-name">${c.corp_name}</div>
+          <div class="corp-meta">${c.corp_eng_name || ''}</div>
+        </div>
+        ${c.stock_code ? `<span class="badge">${c.stock_code}</span>` : '<span class="badge" style="background:#f1f5f9;color:#94a3b8">비상장</span>'}
+      </div>
+    `).join('');
+    dropdown.style.display = 'block';
+
+    dropdown.querySelectorAll('.dropdown-item').forEach(item => {
+      item.addEventListener('click', () => selectCorp(item));
+    });
+  }
+
+  function selectCorp(item) {
+    selectedCorp = {
+      corp_code:  item.dataset.code,
+      corp_name:  item.dataset.name,
+      stock_code: item.dataset.stock,
+      corp_eng_name: item.dataset.eng,
+    };
+    searchInput.value = item.dataset.name;
+    dropdown.style.display = 'none';
+
+    document.getElementById('selCorpName').textContent = item.dataset.name;
+    document.getElementById('selCorpDetail').textContent =
+      `고유번호 ${item.dataset.code}` +
+      (item.dataset.stock ? ` · 종목코드 ${item.dataset.stock}` : ' · 비상장') +
+      (item.dataset.eng ? ` · ${item.dataset.eng}` : '');
+    document.getElementById('selectedInfo').style.display = 'flex';
+    document.getElementById('filterRow').style.display   = 'flex';
+
+    // 결과 초기화
+    hideResults();
+    showError('');
+  }
+
+  function hideResults() {
+    ['summaryRow','chartArea','tableArea'].forEach(id => {
+      document.getElementById(id).style.display = 'none';
+    });
+  }
+
+  /* ─── 조회 버튼 ─── */
+  document.getElementById('queryBtn').addEventListener('click', fetchFinancial);
+
+  async function fetchFinancial() {
+    if (!selectedCorp) return;
+    const year       = document.getElementById('yearSelect').value;
+    const reportCode = document.getElementById('reportSelect').value;
+
+    showError('');
+    setLoading(true);
+    hideResults();
+
+    try {
+      const res  = await fetch(
+        `/api/financial?corp_code=${selectedCorp.corp_code}&year=${year}&report_code=${reportCode}`
+      );
+      const data = await res.json();
+
+      if (data.status !== '000') {
+        showError(`DART API 오류: ${data.message || '알 수 없는 오류'}`);
+        return;
+      }
+
+      allData  = data.list || [];
+      if (!allData.length) {
+        showError('해당 연도/보고서의 재무 데이터가 없습니다.');
+        return;
+      }
+
+      // ── 데이터 있는 최근 연도 자동 감지 ──────────────────────────
+      const requestedYear = data.base_year || parseInt(document.getElementById('yearSelect').value);
+      const yearsInData = [...new Set(allData.map(r => parseInt(r.query_year)))].sort((a,b) => b-a);
+      // 요청 연도 데이터가 있으면 그대로, 없으면 가장 최근 연도 사용
+      baseYear = yearsInData.includes(requestedYear) ? requestedYear
+               : (yearsInData[0] || requestedYear);
+
+      // ── CFS 데이터 없으면 OFS 자동 전환 ──────────────────────────
+      const hasCFS = allData.some(r => r.fs_div === 'CFS');
+      const autoFs = hasCFS ? 'CFS' : 'OFS';
+      currentFs  = autoFs;
+      currentTab = 'BS';
+      document.querySelector('.fs-btn.active').classList.remove('active');
+      document.querySelector(`[data-fs="${autoFs}"]`).classList.add('active');
+      document.querySelector('.tab-btn.active').classList.remove('active');
+      document.querySelector('[data-tab="BS"]').classList.add('active');
+
+      renderAll();
+    } catch (e) {
+      showError('네트워크 오류가 발생했습니다. 다시 시도해주세요.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /* ─── 데이터 필터링 ─── */
+  // query_year 기반 조회 (3개 연도 각각)
+  function getFiltered(tab, fs) {
+    return allData.filter(r => r.sj_div === tab && r.fs_div === fs);
+  }
+  // BS/CF/SCE: 'all' 소스(fnlttSinglAcntAll) 우선, 없으면 전체 반환
+  function getYear(tab, fs, y) {
+    const yStr = String(y);
+    const all = allData.filter(r => r.sj_div === tab && r.fs_div === fs && r.query_year === yStr && r._src === 'all');
+    if (all.length) return all;
+    return allData.filter(r => r.sj_div === tab && r.fs_div === fs && r.query_year === yStr);
+  }
+  // IS: 'main' 소스(fnlttSinglAcnt) 우선 → 매출액이 정규화된 이름으로 포함
+  // fallback: 'all' 소스의 IS/CIS 항목 사용
+  function getYearIS(fs, y) {
+    const yStr = String(y);
+    const mainIS  = allData.filter(r => r._src === 'main' && r.fs_div === fs && r.query_year === yStr && (r.sj_div === 'IS' || r.sj_div === 'CIS'));
+    if (mainIS.length) return mainIS;
+    // main 데이터 없으면 all IS/CIS 합산
+    const allIS  = allData.filter(r => r._src === 'all' && r.fs_div === fs && r.query_year === yStr && r.sj_div === 'IS');
+    const allCIS = allData.filter(r => r._src === 'all' && r.fs_div === fs && r.query_year === yStr && r.sj_div === 'CIS');
+    if (!allIS.length) return allCIS;
+    if (!allCIS.length) return allIS;
+    const seen = new Set(allIS.map(r => r.account_nm));
+    return [...allIS, ...allCIS.filter(r => !seen.has(r.account_nm))];
+  }
+  function findInRows(rows, nm) {
+    return rows.find(r => r.account_nm.trim() === nm ||
+                          r.account_nm.includes(nm.replace('(손실)', '').replace('(손실)','').trim()));
+  }
+
+  /* ─── 전체 렌더 ─── */
+  function renderAll() {
+    renderSummary();
+    renderChart();
+    renderTable();
+    document.getElementById('summaryRow').style.display = 'grid';
+    document.getElementById('chartArea').style.display  = 'block';
+    document.getElementById('tableArea').style.display  = 'block';
+    // AI 버튼 표시 (데이터 로드 후)
+    const aiBtn = document.getElementById('aiBtn');
+    aiBtn.style.display = 'flex';
+    // 이전 분석 결과 초기화
+    document.getElementById('aiSection').style.display = 'none';
+    document.getElementById('aiContent').innerHTML = '';
+  }
+
+  /* ─── 요약 카드 ─── */
+  function renderSummary() {
+    // CFS 우선, 없으면 OFS
+    function getIs(y) {
+      let d = getYearIS('CFS', y); if (!d.length) d = getYearIS('OFS', y); return d;
+    }
+    function getBs(y) {
+      let d = getYear('BS', 'CFS', y); if (!d.length) d = getYear('BS', 'OFS', y); return d;
+    }
+
+    const isY0 = getIs(baseYear), isY1 = getIs(baseYear - 1);
+    const bsY0 = getBs(baseYear), bsY1 = getBs(baseYear - 1);
+
+    const sales  = findInRows(isY0, '매출액');
+    const oi     = findInRows(isY0, '영업이익');
+    const ni     = findInRows(isY0, '당기순이익') || findInRows(isY0, '당기순이익(손실)');
+    const equity = findInRows(bsY0, '자본총계');
+
+    const salesP  = findInRows(isY1, '매출액');
+    const oiP     = findInRows(isY1, '영업이익');
+    const niP     = findInRows(isY1, '당기순이익') || findInRows(isY1, '당기순이익(손실)');
+    const equityP = findInRows(bsY1, '자본총계');
+
+    function set(valId, chgId, row, rowP) {
+      const cur = getRowAmt(row);
+      const prv = getRowAmt(rowP);
+      document.getElementById(valId).textContent = fmtNum(cur);
+      renderChange(chgId, cur, prv);
+    }
+    set('s-sales',  's-sales-chg',  sales,  salesP);
+    set('s-oi',     's-oi-chg',     oi,     oiP);
+    set('s-ni',     's-ni-chg',     ni,     niP);
+    set('s-equity', 's-equity-chg', equity, equityP);
+  }
+
+  /* ─── 차트 ─── */
+  const BS_ACCOUNTS = ['유동자산','비유동자산','자산총계','유동부채','비유동부채','부채총계','자본총계'];
+  const IS_ACCOUNTS = ['매출액','영업이익','법인세차감전 순이익','당기순이익(손실)'];
+  // 현금흐름표: 회사마다 표기가 달라 키워드로 최상위 항목 탐색
+  // 현금흐름표 차트용 최상위 항목 키워드 (순서 유지)
+  const CF_KEYWORDS = ['영업활동', '투자활동', '재무활동', '환율변동', '현금및현금성자산'];
+
+  function getCanvasEl() { return document.getElementById('mainChart'); }
+
+  function showChartNote(msg) {
+    const canvas = getCanvasEl();
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    canvas.style.display = 'none';
+    let note = canvas.parentElement.querySelector('.chart-note');
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'chart-note';
+      note.style.cssText = 'display:flex;align-items:center;justify-content:center;height:200px;color:var(--secondary);font-size:.95rem;gap:8px;';
+      canvas.parentElement.appendChild(note);
+    }
+    note.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ${msg}`;
+    note.style.display = 'flex';
+  }
+
+  function hideChartNote() {
+    const canvas = getCanvasEl();
+    canvas.style.display = 'block';
+    const note = canvas.parentElement.querySelector('.chart-note');
+    if (note) note.style.display = 'none';
+  }
+
+  function buildBarChart(labels, cur, prv, prv2, thNm, frmNm, bfeNm, isCF) {
+    if (chartInstance) chartInstance.destroy();
+    hideChartNote();
+    chartInstance = new Chart(getCanvasEl().getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: thNm || '당기',
+            data: cur,
+            backgroundColor: isCF
+              ? cur.map(v => (v ?? 0) >= 0 ? 'rgba(37,99,235,0.82)' : 'rgba(239,68,68,0.75)')
+              : 'rgba(37,99,235,0.82)',
+            borderRadius: 6, borderSkipped: false,
+          },
+          {
+            label: frmNm || '전기',
+            data: prv,
+            backgroundColor: isCF
+              ? prv.map(v => (v ?? 0) >= 0 ? 'rgba(16,185,129,0.72)' : 'rgba(251,146,60,0.75)')
+              : 'rgba(16,185,129,0.72)',
+            borderRadius: 6, borderSkipped: false,
+          },
+          {
+            label: bfeNm || '전전기',
+            data: prv2,
+            backgroundColor: 'rgba(148,163,184,0.65)',
+            borderRadius: 6, borderSkipped: false,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 14, font: { size: 12 }, color: '#475569' } },
+          tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmtNum(c.parsed.y)} 억원` } }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11 } } },
+          y: { grid: { color: '#f1f5f9' }, ticks: { color: '#475569', font: { size: 11 }, callback: v => fmtNum(v) } }
+        }
+      }
+    });
+  }
+
+  function renderChart() {
+    // 자본변동표: 차트 미지원
+    if (currentTab === 'SCE') {
+      showChartNote('자본변동표는 아래 상세 테이블에서 확인하세요.');
+      return;
+    }
+
+    // IS/CIS 통합 처리 후 나머지 탭은 기존대로
+    const _getY = (tab, fs, y) => tab === 'IS' ? getYearIS(fs, y) : getYear(tab, fs, y);
+    const y0 = _getY(currentTab, currentFs, baseYear);
+    const y1 = _getY(currentTab, currentFs, baseYear - 1);
+    const y2 = _getY(currentTab, currentFs, baseYear - 2);
+    const labels = [], cur = [], prv = [], prv2 = [];
+    const lY0 = `${baseYear}년`, lY1 = `${baseYear-1}년`, lY2 = `${baseYear-2}년`;
+
+    if (currentTab === 'CF') {
+      const anyY = y0.length ? y0 : (y1.length ? y1 : y2);
+      if (!anyY.length) { showChartNote('현금흐름표 데이터가 없습니다. (연결/별도 전환 또는 보고서 종류를 확인하세요)'); return; }
+      CF_KEYWORDS.forEach(kw => {
+        // 키워드에 해당하는 항목 중 ord가 가장 작은 것(최상위) 선택
+        const pick = arr => arr
+          .filter(r => r.account_nm.includes(kw))
+          .sort((a, b) => safeOrd(a) - safeOrd(b))[0];
+        const anchor = pick(anyY);
+        if (!anchor) return;
+        const nm = anchor.account_nm;
+        const r0 = y0.find(r => r.account_nm === nm);
+        const r1 = y1.find(r => r.account_nm === nm);
+        const r2 = y2.find(r => r.account_nm === nm);
+        if (!r0 && !r1 && !r2) return;
+        labels.push(nm.length > 12 ? nm.slice(0, 12) + '…' : nm);
+        cur.push(getRowAmt(r0));
+        prv.push(getRowAmt(r1));
+        prv2.push(getRowAmt(r2));
+      });
+      if (!labels.length) { showChartNote('현금흐름표 주요 항목을 찾을 수 없습니다.'); return; }
+      buildBarChart(labels, cur, prv, prv2, lY0, lY1, lY2, true);
+
+    } else {
+      // BS / IS: query_year별 thstrm_amount 비교
+      const accts = currentTab === 'BS' ? BS_ACCOUNTS : IS_ACCOUNTS;
+      accts.forEach(nm => {
+        const r0 = findInRows(y0, nm);
+        const r1 = findInRows(y1, nm);
+        const r2 = findInRows(y2, nm);
+        // 3개 연도 모두 없는 계정만 스킵 (당기 데이터 없어도 전기·전전기 표시)
+        if (!r0 && !r1 && !r2) return;
+        labels.push(nm);
+        cur.push(getRowAmt(r0));
+        prv.push(getRowAmt(r1));
+        prv2.push(getRowAmt(r2));
+      });
+      if (!labels.length) { showChartNote('차트에 표시할 데이터가 없습니다.'); return; }
+      buildBarChart(labels, cur, prv, prv2, lY0, lY1, lY2, false);
+    }
+  }
+
+  /* ─── 테이블 ─── */
+  const FS_LABEL = { CFS: '연결', OFS: '별도' };
+  const SJ_LABEL = { BS: '재무상태표', IS: '손익계산서', CF: '현금흐름표', SCE: '자본변동표', CIS: '포괄손익계산서' };
+
+  /* ── ord 안전 파싱 (빈 값·NaN → 9999로 후미 정렬) ── */
+  function safeOrd(r) { const n = parseInt(r.ord); return isNaN(n) ? 9999 : n; }
+
+  /* ── 계정 정렬 ────────────────────────────────────────────────
+   * BS : 자산(유동→비유동) → 부채(유동→비유동) → 자본, 각 섹션 내 ord 유지
+   * IS : 매출 → 원가 → 판관비 → 영업이익 → 영업외 → 세전 → 법인세 → 순이익
+   * CF : 영업활동 → 투자활동 → 재무활동 → 현금증감, 그룹 내 ord 유지
+   * SCE: ord 기준
+   ─────────────────────────────────────────────────────────── */
+  function sortRows(rows, sjDiv) {
+    const byOrd = [...rows].sort((a, b) => safeOrd(a) - safeOrd(b));
+
+    /* ── IS: 회계 개념 순서로 그룹 추출 ── */
+    if (sjDiv === 'IS') {
+      const groups = [
+        r => /^매출액$|^수익\(매출액\)$|^영업수익$/.test(r.account_nm.trim()),  // ① 매출
+        r => /매출원가|영업비용/.test(r.account_nm),                            // ② 매출원가
+        r => /매출총이익|매출총손익/.test(r.account_nm),                        // ③ 매출총이익
+        r => /판매비와관리비|^판매비$|^관리비$/.test(r.account_nm.trim()),      // ④ 판관비
+        r => /^영업이익|^영업손익/.test(r.account_nm.trim()),                  // ⑤ 영업이익
+        r => /^기타수익/.test(r.account_nm.trim()),                             // ⑥ 영업외수익
+        r => /^기타비용/.test(r.account_nm.trim()),                             // ⑦ 영업외비용
+        r => /^금융수익|^이자수익/.test(r.account_nm.trim()),                  // ⑧ 금융수익
+        r => /^금융비용|^이자비용/.test(r.account_nm.trim()),                  // ⑨ 금융비용
+        r => /지분법손익|지분법이익|지분법손실/.test(r.account_nm),             // ⑩ 지분법
+        r => /법인세차감전/.test(r.account_nm),                                 // ⑪ 세전이익
+        r => /법인세비용|법인세수익/.test(r.account_nm),                        // ⑫ 법인세
+        r => /^당기순이익|^당기순손익/.test(r.account_nm.trim()),              // ⑬ 당기순이익
+        r => /지배기업.*귀속|지배기업소유주.*당기/.test(r.account_nm),         // ⑭ 지배주주
+        r => /비지배지분.*귀속|비지배.*당기/.test(r.account_nm),               // ⑮ 비지배주주
+        r => /기타포괄손익/.test(r.account_nm),                                 // ⑯ 기타포괄
+        r => /총포괄이익|총포괄손익|포괄손익합계/.test(r.account_nm),          // ⑰ 총포괄
+      ];
+      const out = [], used = new Set();
+      groups.forEach(pred => {
+        byOrd.forEach((r, i) => { if (!used.has(i) && pred(r)) { out.push(r); used.add(i); } });
+      });
+      byOrd.forEach((r, i) => { if (!used.has(i)) out.push(r); }); // 미분류 후미
+      return out;
+    }
+
+    /* ── BS: 자산→부채→자본 섹션 키로 재정렬 ── */
+    if (sjDiv === 'BS') {
+      function bsKey(nm) {
+        const n = nm.trim();
+        if (/부채와자본총계|부채및자본총계/.test(n)) return 90; // 최종 합계
+        // ── 전체 합계 ─────────────────────────────────────────
+        if (/^자산총계$/.test(n)) return 29;
+        if (/^부채총계$/.test(n)) return 59;
+        if (/^자본총계$/.test(n)) return 79;
+
+        // ── 섹션 헤더 (정확한 이름 매칭) ─────────────────────
+        if (/^유동자산$/.test(n))   return 10;
+        if (/^비유동자산$/.test(n)) return 20;
+        if (/^유동부채$/.test(n))   return 30;
+        if (/^비유동부채$/.test(n)) return 40;
+
+        // ── 유동/비유동 키워드 포함 계정 ─────────────────────
+        if (/비유동/.test(n)) return /부채/.test(n) ? 41 : 21;
+        if (/유동/.test(n))   return /부채/.test(n) ? 31 : 11;
+
+        // ── 계정명으로 직접 분류 (키워드 없는 계정 대응) ─────
+
+        // 비유동자산 성격 계정
+        if (/유형자산|무형자산|영업권|관계기업|종속기업|공동기업|투자부동산/.test(n)) return 21;
+        if (/장기금융|장기투자|장기대여|장기대출|장기미수|장기선급/.test(n))         return 21;
+        if (/이연법인세자산|기타비유동/.test(n))                                    return 21;
+
+        // 유동자산 성격 계정
+        if (/현금|단기금융|단기투자|단기대여|단기대출/.test(n))                     return 11;
+        if (/매출채권|받을어음|미수금|미수수익|선급금|선급비용|선급법인세/.test(n))  return 11;
+        if (/재고자산|상품|제품|반제품|재공품|원재료|저장품/.test(n))               return 11;
+        if (/당기손익.공정가치/.test(n) && !/장기/.test(n))                        return 11;
+
+        // 비유동부채 성격 계정
+        if (/장기차입|장기사채|확정급여|퇴직급여|이연법인세부채|기타비유동부채/.test(n) && !/단기/.test(n)) return 41;
+
+        // 유동부채 성격 계정
+        if (/매입채무|미지급금|미지급비용|선수금|선수수익|받은어음/.test(n))        return 31;
+        if (/단기차입|단기사채|당기법인세|예수금/.test(n))                          return 31;
+
+        // 자산/부채 키워드 포함 나머지
+        if (/자산/.test(n) && !/부채/.test(n)) return 15; // 불명 자산
+        if (/부채/.test(n) && !/자산/.test(n)) return 35; // 불명 부채
+
+        // ── 자본 계열 ─────────────────────────────────────────
+        if (/자본|이익잉여금|자기주식|기타포괄누계|지분/.test(n) && !/부채/.test(n)) return 60;
+        return -1; // 미분류 → ord 그대로
+      }
+      return [...rows].sort((a, b) => {
+        const ka = bsKey(a.account_nm), kb = bsKey(b.account_nm);
+        const oa = safeOrd(a), ob = safeOrd(b);
+        if (ka >= 0 && kb >= 0) return ka !== kb ? ka - kb : oa - ob;
+        if (ka >= 0 && kb < 0)  return ka - ob;  // 섹션 키 vs ord
+        if (ka < 0  && kb >= 0) return oa - kb;
+        return oa - ob;
+      });
+    }
+
+    /* ── CF: 활동별 그룹 → 그룹 내 ord 유지 ── */
+    if (sjDiv === 'CF') {
+      function cfGroup(nm) {
+        if (/영업활동/.test(nm)) return 10;
+        if (/투자활동/.test(nm)) return 20;
+        if (/재무활동/.test(nm)) return 30;
+        if (/현금및현금성자산의/.test(nm)) return 40;
+        if (/기초.*(현금|현금성자산)/.test(nm)) return 50;
+        if (/기말.*(현금|현금성자산)/.test(nm)) return 60;
+        return -1;
+      }
+      return [...rows].sort((a, b) => {
+        const ga = cfGroup(a.account_nm), gb = cfGroup(b.account_nm);
+        const oa = safeOrd(a), ob = safeOrd(b);
+        if (ga >= 0 && gb >= 0) return ga !== gb ? ga - gb : oa - ob;
+        if (ga >= 0 && gb < 0)  return ga - ob;
+        if (ga < 0  && gb >= 0) return oa - gb;
+        return oa - ob;
+      });
+    }
+
+    return byOrd; // SCE: ord
+  }
+
+  /* 계정 계층 분류 (CSS row class) */
+  function classifyRow(nm, sjDiv) {
+    const n = nm.trim();
+    if (/총계$|합계$/.test(n)) return 'row-total';
+    if (/부채와자본/.test(n))  return 'row-total';
+    if (/매출총이익|매출총손익/.test(n))               return 'row-total';
+    if (/^영업이익|^영업손익/.test(n))                 return 'row-total';
+    if (/법인세차감전/.test(n))                         return 'row-total';
+    if (/^당기순이익|^당기순손익/.test(n))             return 'row-total';
+    if (/총포괄손익|포괄손익합계|총포괄이익/.test(n))  return 'row-total';
+    if (/영업활동(으로인한)?현금흐름/.test(n))         return 'row-total';
+    if (/투자활동(으로인한)?현금흐름/.test(n))         return 'row-total';
+    if (/재무활동(으로인한)?현금흐름/.test(n))         return 'row-total';
+    if (/현금및현금성자산의/.test(n))                  return 'row-total';
+    if (sjDiv === 'BS') {
+      if (/^유동자산$|^비유동자산$|^유동부채$|^비유동부채$/.test(n)) return 'row-section';
+      if (/지배기업소유주지분|비지배지분/.test(n)) return 'row-sub';
+    }
+    if (sjDiv === 'IS') {
+      if (/^매출액$|^수익\(매출액\)$|^영업수익$/.test(n)) return 'row-section';
+      if (/^판매비|^관리비|^기타수익|^기타비용|^금융수익|^금융비용|^지분법/.test(n)) return 'row-sub';
+    }
+    if (sjDiv === 'CF') {
+      if (/^당기순이익|^감가상각|^법인세|^이자|^배당/.test(n)) return 'row-sub';
+    }
+    return 'row-detail';
+  }
+
+  function renderTable() {
+    document.getElementById('th-cur').textContent  = `${baseYear}년`;
+    document.getElementById('th-prv').textContent  = `${baseYear - 1}년`;
+    document.getElementById('th-prv2').textContent = `${baseYear - 2}년`;
+
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    const fsLabel = FS_LABEL[currentFs] || currentFs;
+
+    function addSection(sj_div) {
+      // IS/CIS 통합
+      const _get = (div, y) =>
+        div === 'IS' ? getYearIS(currentFs, y) : getYear(div, currentFs, y);
+
+      const raw0 = _get(sj_div, baseYear);
+      const raw1 = _get(sj_div, baseYear - 1);
+      const raw2 = _get(sj_div, baseYear - 2);
+
+      // 데이터가 하나도 없으면 섹션 미표시
+      if (!raw0.length && !raw1.length && !raw2.length) return;
+
+      // 계정 목록은 데이터가 있는 가장 최근 연도 기준
+      const primary = raw0.length ? raw0 : (raw1.length ? raw1 : raw2);
+      const rows0 = sortRows(primary, sj_div);
+
+      // 각 연도 account_nm → row 매핑
+      const makeMap = rows => { const m = {}; rows.forEach(r => { m[r.account_nm] = r; }); return m; };
+      const map0 = makeMap(raw0);
+      const map1 = makeMap(raw1);
+      const map2 = makeMap(raw2);
+
+      // 구분선 헤더
+      const label = SJ_LABEL[sj_div] || sj_div;
+      const hdr = document.createElement('tr');
+      hdr.className = 'section-header';
+      hdr.innerHTML = `<td colspan="4">${label} (${fsLabel})</td>`;
+      tbody.appendChild(hdr);
+
+      rows0.forEach(r => {
+        const r0 = map0[r.account_nm];
+        const r1 = map1[r.account_nm];
+        const r2 = map2[r.account_nm];
+        const cls = classifyRow(r.account_nm, sj_div);
+        const tr = document.createElement('tr');
+        tr.className = cls;
+        tr.innerHTML = `
+          <td>${r.account_nm}</td>
+          <td>${fmtNum(getRowAmt(r0))}</td>
+          <td>${fmtNum(getRowAmt(r1))}</td>
+          <td>${fmtNum(getRowAmt(r2))}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    if (currentTab === 'BS' || currentTab === 'IS') {
+      addSection('BS');
+      addSection('IS');
+    } else if (currentTab === 'CF') {
+      addSection('CF');
+    } else if (currentTab === 'SCE') {
+      addSection('SCE');
+    }
+  }
+
+  /* ─── 탭/FS 토글 ─── */
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelector('.tab-btn.active').classList.remove('active');
+      btn.classList.add('active');
+      currentTab = btn.dataset.tab;
+      if (allData.length) { renderChart(); renderTable(); }
+    });
+  });
+
+  document.querySelectorAll('.fs-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelector('.fs-btn.active').classList.remove('active');
+      btn.classList.add('active');
+      currentFs = btn.dataset.fs;
+      if (allData.length) { renderChart(); renderTable(); }
+    });
+  });
+
+  /* ─── Gemini AI 분석 ─── */
+  function extractMetrics() {
+    // IS/CIS: getYearIS 사용 (main→all fallback 포함)
+    function findIS(keyword, year) {
+      const fsList = [currentFs, currentFs === 'CFS' ? 'OFS' : 'CFS'];
+      for (const fs of fsList) {
+        const rows = getYearIS(fs, year);
+        const row = rows.find(r => r.account_nm.includes(keyword));
+        if (row) { const v = getRowAmt(row); return v !== null ? Math.round(v) : null; }
+      }
+      return null;
+    }
+    // BS/CF: getYear 사용 (all→fallback 포함)
+    function findAmt(sjDiv, keyword, year) {
+      const fsList = [currentFs, currentFs === 'CFS' ? 'OFS' : 'CFS'];
+      for (const fs of fsList) {
+        const rows = getYear(sjDiv, fs, year);
+        const row = rows.find(r => r.account_nm.includes(keyword));
+        if (row) { const v = getRowAmt(row); return v !== null ? Math.round(v) : null; }
+      }
+      return null;
+    }
+    return {
+      sales_0:  findIS('매출액',    baseYear),
+      sales_1:  findIS('매출액',    baseYear - 1),
+      sales_2:  findIS('매출액',    baseYear - 2),
+      oi_0:     findIS('영업이익',   baseYear),
+      oi_1:     findIS('영업이익',   baseYear - 1),
+      oi_2:     findIS('영업이익',   baseYear - 2),
+      ni_0:     findIS('당기순이익', baseYear),
+      ni_1:     findIS('당기순이익', baseYear - 1),
+      ni_2:     findIS('당기순이익', baseYear - 2),
+      assets_0: findAmt('BS', '자산총계',   baseYear),
+      assets_1: findAmt('BS', '자산총계',   baseYear - 1),
+      assets_2: findAmt('BS', '자산총계',   baseYear - 2),
+      liab_0:   findAmt('BS', '부채총계',   baseYear),
+      liab_1:   findAmt('BS', '부채총계',   baseYear - 1),
+      liab_2:   findAmt('BS', '부채총계',   baseYear - 2),
+      equity_0: findAmt('BS', '자본총계',   baseYear),
+      equity_1: findAmt('BS', '자본총계',   baseYear - 1),
+      equity_2: findAmt('BS', '자본총계',   baseYear - 2),
+      ocf_0:    findAmt('CF', '영업활동',   baseYear),
+      ocf_1:    findAmt('CF', '영업활동',   baseYear - 1),
+      ocf_2:    findAmt('CF', '영업활동',   baseYear - 2),
+    };
+  }
+
+  async function requestAI() {
+    if (!selectedCorp || !allData.length) return;
+
+    const aiBtn     = document.getElementById('aiBtn');
+    const aiSection = document.getElementById('aiSection');
+    const aiContent = document.getElementById('aiContent');
+
+    aiBtn.disabled = true;
+    aiSection.style.display = 'block';
+    aiContent.innerHTML = `
+      <div class="ai-loading">
+        <div class="ai-loading-spinner"></div>
+        Gemini AI가 재무 데이터를 분석하고 있습니다…
+      </div>`;
+    aiSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    const payload = {
+      company_name: selectedCorp.corp_name,
+      year:         String(baseYear),
+      fs_type:      currentFs === 'CFS' ? '연결' : '별도',
+      metrics:      extractMetrics(),
+    };
+
+    try {
+      const response = await fetch('/api/explain', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const msg = data.error || '서버 오류가 발생했습니다.';
+        const is429 = response.status === 429;
+        aiContent.innerHTML = `
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:16px;
+                      background:${is429 ? '#fffbeb' : '#fef2f2'};
+                      border:1px solid ${is429 ? '#fde68a' : '#fecaca'};
+                      border-radius:8px;">
+            <span style="font-size:1.3rem">${is429 ? '⏳' : '⚠️'}</span>
+            <span style="color:${is429 ? '#92400e' : '#dc2626'};font-weight:600;">${msg}</span>
+          </div>`;
+        return;
+      }
+
+      if (data.text) {
+        aiContent.innerHTML = marked.parse(data.text);
+      } else {
+        aiContent.innerHTML = '<p style="color:#6b7280;">분석 결과를 받지 못했습니다. 다시 시도해주세요.</p>';
+      }
+    } catch (e) {
+      aiContent.innerHTML = `<p style="color:#dc2626;font-weight:600;">네트워크 오류: ${e.message}</p>`;
+    } finally {
+      aiBtn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
