@@ -382,6 +382,9 @@
     .row-detail td:first-child { padding-left: 48px !important; font-weight: 400 !important; }
 
     .unit-note { font-size: .75rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .eps-header td { background: #f1f5f9 !important; color: var(--secondary) !important; font-size: .78rem !important; font-weight: 600 !important; letter-spacing: .02em; }
+    .row-eps td { color: var(--text); font-weight: 600; }
+    .row-eps td:first-child { padding-left: 20px !important; color: var(--secondary); font-weight: 400; }
 
     /* ── AI 분석 버튼 ── */
     #aiBtn {
@@ -852,6 +855,17 @@
     const n = parseFloat(str.replace(/,/g, ''));
     return isNaN(n) ? null : n / 1e8; // → 억원
   }
+
+  // EPS 전용 파서 — 1억으로 나누지 않고 원/주 그대로 반환
+  function parseRaw(str) {
+    if (!str || str === '') return null;
+    const n = parseFloat(str.replace(/,/g, ''));
+    return isNaN(n) ? null : n;
+  }
+  function getEpsCur(row)  { if (!row) return null; return parseRaw(row.thstrm_amount) ?? parseRaw(row.thstrm_add_amount); }
+  function getEpsPrv(row)  { return row ? parseRaw(row.frmtrm_amount)   : null; }
+  function getEpsPrv2(row) { return row ? parseRaw(row.bfefrmtrm_amount) : null; }
+  function fmtEps(n) { return (n === null || n === undefined) ? '-' : Math.round(n).toLocaleString('ko-KR'); }
 
   // DART 응답 필드별 금액 추출 (당기 / 전기 / 전전기)
   function getCurAmt(row) {
@@ -1325,62 +1339,66 @@
       return out;
     }
 
-    /* ── BS: 자산→부채→자본 섹션 키로 재정렬 ── */
+    /* ── BS: 자산총계→유동자산→비유동자산→부채총계→유동부채→비유동부채→자본총계→자본과부채총계 ── */
     if (sjDiv === 'BS') {
       function bsKey(nm) {
         const n = nm.trim();
-        if (/부채와자본총계|부채및자본총계/.test(n)) return 90; // 최종 합계
-        // ── 전체 합계 ─────────────────────────────────────────
-        if (/^자산총계$/.test(n)) return 29;
-        if (/^부채총계$/.test(n)) return 59;
-        if (/^자본총계$/.test(n)) return 79;
 
-        // ── 섹션 헤더 (정확한 이름 매칭) ─────────────────────
+        // ① 자산·부채·자본 최종 합계 (맨 마지막)
+        if (/부채와자본|부채및자본|자본과부채/.test(n) && /총계|합계/.test(n)) return 90;
+
+        // ② 자산 섹션 헤더 — 자산총계 가장 먼저
+        if (/자산(총계|합계)/.test(n) && !/부채|자본|유동|비유동/.test(n)) return  5;
         if (/^유동자산$/.test(n))   return 10;
         if (/^비유동자산$/.test(n)) return 20;
-        if (/^유동부채$/.test(n))   return 30;
-        if (/^비유동부채$/.test(n)) return 40;
 
-        // ── 유동/비유동 키워드 포함 계정 ─────────────────────
-        if (/비유동/.test(n)) return /부채/.test(n) ? 41 : 21;
-        if (/유동/.test(n))   return /부채/.test(n) ? 31 : 11;
+        // ③ 부채 섹션 헤더 — 부채총계 먼저, 이름 변형('합계'/'총계') 모두 허용
+        if (/부채(총계|합계)/.test(n) && !/자산|자본|유동|비유동/.test(n)) return 40;
+        if (/^유동부채$/.test(n))   return 45;
+        if (/^비유동부채$/.test(n)) return 55;
 
-        // ── 계정명으로 직접 분류 (키워드 없는 계정 대응) ─────
+        // ④ 자본 합계 — 자본 세부(65)보다 먼저(60) 와야 함, 지배기업귀속 자본총계 등 제외
+        if (/자본(총계|합계)/.test(n) && !/부채|유동|지배기업|비지배/.test(n)) return 60;
 
-        // 비유동자산 성격 계정
-        if (/유형자산|무형자산|영업권|관계기업|종속기업|공동기업|투자부동산/.test(n)) return 21;
-        if (/장기금융|장기투자|장기대여|장기대출|장기미수|장기선급/.test(n))         return 21;
-        if (/이연법인세자산|기타비유동/.test(n))                                    return 21;
+        // ⑤ 유동자산 세부 (단기 키워드 먼저)
+        if (/현금|단기금융|단기투자|단기대여|단기대출/.test(n) && !/부채/.test(n))          return 11;
+        if (/매출채권|받을어음|미수금|미수수익|선급금|선급비용|선급법인세/.test(n))          return 11;
+        if (/재고자산|상품|제품|반제품|재공품|원재료|저장품/.test(n))                        return 11;
+        if (/당기손익.공정가치/.test(n) && !/장기/.test(n) && !/부채/.test(n))              return 11;
+        if (/^유동/.test(n) && !/부채/.test(n))                                              return 11;
 
-        // 유동자산 성격 계정
-        if (/현금|단기금융|단기투자|단기대여|단기대출/.test(n))                     return 11;
-        if (/매출채권|받을어음|미수금|미수수익|선급금|선급비용|선급법인세/.test(n))  return 11;
-        if (/재고자산|상품|제품|반제품|재공품|원재료|저장품/.test(n))               return 11;
-        if (/당기손익.공정가치/.test(n) && !/장기/.test(n))                        return 11;
+        // ⑥ 비유동자산 세부
+        if (/유형자산|무형자산|영업권|관계기업|종속기업|공동기업|투자부동산/.test(n))        return 21;
+        if (/장기금융|장기투자|장기대여|장기대출|장기미수|장기선급/.test(n) && !/부채/.test(n)) return 21;
+        if (/이연법인세자산|기타비유동자산/.test(n))                                          return 21;
+        if (/^비유동/.test(n) && !/부채/.test(n))                                            return 21;
 
-        // 비유동부채 성격 계정
-        if (/장기차입|장기사채|확정급여|퇴직급여|이연법인세부채|기타비유동부채/.test(n) && !/단기/.test(n)) return 41;
+        // ⑦ 유동부채 세부 (단기 키워드 먼저)
+        if (/단기차입|단기사채|당기법인세|예수금/.test(n))                                    return 46;
+        if (/매입채무|미지급금|미지급비용|선수금|선수수익|받은어음/.test(n))                  return 46;
+        if (/단기리스부채|유동리스부채/.test(n))                                              return 46;
+        if (/^유동/.test(n) && /부채/.test(n))                                               return 46;
 
-        // 유동부채 성격 계정
-        if (/매입채무|미지급금|미지급비용|선수금|선수수익|받은어음/.test(n))        return 31;
-        if (/단기차입|단기사채|당기법인세|예수금/.test(n))                          return 31;
+        // ⑧ 비유동부채 세부 — 사채·전환사채 포함
+        if (/사채|전환사채|신주인수권부사채/.test(n) && !/단기/.test(n))                     return 56;
+        if (/장기차입|장기사채|확정급여|퇴직급여|이연법인세부채|기타비유동부채/.test(n) && !/단기/.test(n)) return 56;
+        if (/리스부채/.test(n) && !/단기|유동/.test(n))                                      return 56;
+        if (/^비유동/.test(n) && /부채/.test(n))                                             return 56;
 
-        // 자산/부채 키워드 포함 나머지
-        if (/자산/.test(n) && !/부채/.test(n)) return 15; // 불명 자산
-        if (/부채/.test(n) && !/자산/.test(n)) return 35; // 불명 부채
+        // ⑨ 불명 자산/부채
+        if (/자산/.test(n) && !/부채/.test(n)) return 15; // 불명 자산 → 유동자산 내부
+        if (/부채/.test(n) && !/자산/.test(n)) return 50; // 불명 부채 → 유동·비유동 사이
 
-        // ── 자본 계열 ─────────────────────────────────────────
-        if (/자본|이익잉여금|자기주식|기타포괄누계|지분/.test(n) && !/부채/.test(n)) return 60;
-        return -1; // 미분류 → ord 그대로
+        // ⑩ 자본 세부
+        if (/자본|이익잉여금|자기주식|기타포괄누계|지분/.test(n) && !/부채/.test(n)) return 65;
+
+        return 85; // 미분류 → 자본총계 뒤, 최종합계 앞
       }
-      return [...rows].sort((a, b) => {
-        const ka = bsKey(a.account_nm), kb = bsKey(b.account_nm);
-        const oa = safeOrd(a), ob = safeOrd(b);
-        if (ka >= 0 && kb >= 0) return ka !== kb ? ka - kb : oa - ob;
-        if (ka >= 0 && kb < 0)  return ka - ob;  // 섹션 키 vs ord
-        if (ka < 0  && kb >= 0) return oa - kb;
-        return oa - ob;
-      });
+      // bsKey × 10000 + ord → 숫자 혼합 버그 없이 단일 점수로 정렬
+      return [...rows].sort((a, b) =>
+        bsKey(a.account_nm) * 10000 + safeOrd(a) -
+        (bsKey(b.account_nm) * 10000 + safeOrd(b))
+      );
     }
 
     /* ── CF: DART ord 필드가 이미 올바른 표시 순서(영업→투자→재무→기타)를 보장함 ── */
@@ -1420,8 +1438,16 @@
       if (/지배기업소유주지분|비지배지분/.test(n)) return 'row-sub';
     }
     if (sjDiv === 'IS') {
-      if (/^매출액$|^수익\(매출액\)$|^영업수익$/.test(n)) return 'row-section';
-      if (/^판매비|^관리비|^기타수익|^기타비용|^금융수익|^금융비용|^지분법/.test(n)) return 'row-sub';
+      // 주요 계정 (1수준)
+      if (/^매출액$|^수익\(매출액\)$|^영업수익$|^매출원가$|^영업비용$/.test(n)) return 'row-section';
+      // 기타포괄손익 섹션 헤더 (1수준) — 세부항목('기타포괄손익-...')은 제외
+      if (/^(연결)?기타포괄손익$|^당기기타포괄손익$/.test(n)) return 'row-section';
+      // 기타포괄손익 하위 섹션 헤더 (2수준): (1)후속재분류X / (2)후속재분류O
+      if (/후속적으로|재분류되지\s*않는|재분류되는\s*포괄/.test(n)) return 'row-sub';
+      // 영업외 손익 항목 (2수준) — 지분법자본변동은 OCI 세부이므로 제외
+      if (/^판매비|^관리비|^기타수익|^기타비용|^금융수익|^금융비용/.test(n)) return 'row-sub';
+      if (/^지분법/.test(n) && !/자본변동/.test(n)) return 'row-sub';
+      // 나머지(기타포괄손익 세부항목 ㄱ·ㄴ·ㄷ 등) → row-detail (기본값)
     }
     return 'row-detail';
   }
@@ -1440,11 +1466,17 @@
     tbody.innerHTML = '';
     const fsLabel = FS_LABEL[currentFs] || currentFs;
 
-    function addSection(sj_div) {
-      const rows = sj_div === 'IS' ? getRowsIS(currentFs) : getRows(sj_div, currentFs);
-      if (!rows.length) return;
+    const EPS_RE = /주당이익|주당손익|주당순이익|주당계속영업/;
 
-      const sorted = sortRows(rows, sj_div);
+    function addSection(sj_div) {
+      const allRows = sj_div === 'IS' ? getRowsIS(currentFs) : getRows(sj_div, currentFs);
+      if (!allRows.length) return;
+
+      // IS: 주당이익 행은 별도 섹션으로 분리
+      const epsRows  = sj_div === 'IS' ? allRows.filter(r => EPS_RE.test(r.account_nm)) : [];
+      const mainRows = sj_div === 'IS' ? allRows.filter(r => !EPS_RE.test(r.account_nm)) : allRows;
+
+      const sorted = sortRows(mainRows, sj_div);
       const label  = SJ_LABEL[sj_div] || sj_div;
 
       const hdr = document.createElement('tr');
@@ -1464,6 +1496,26 @@
         `;
         tbody.appendChild(tr);
       });
+
+      // 주당이익 별도 섹션 (단위: 원/주)
+      if (epsRows.length) {
+        const epsHdr = document.createElement('tr');
+        epsHdr.className = 'section-header eps-header';
+        epsHdr.innerHTML = `<td colspan="4">주당이익 &nbsp;<span style="font-weight:400;opacity:.75">(단위: 원/주)</span></td>`;
+        tbody.appendChild(epsHdr);
+
+        epsRows.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.className = 'row-eps';
+          tr.innerHTML = `
+            <td>${r.account_nm}</td>
+            <td>${fmtEps(getEpsCur(r))}</td>
+            <td>${fmtEps(getEpsPrv(r))}</td>
+            <td>${fmtEps(getEpsPrv2(r))}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
     }
 
     // 탭별로 해당 섹션만 표시 (Bug 1 수정)
