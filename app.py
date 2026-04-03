@@ -7,10 +7,17 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request, make_response
 
-load_dotenv()
+load_dotenv(override=True)
 
 app = Flask(__name__)
-DART_API_KEY = os.getenv("DART_API_KEY")
+
+DART_API_KEY  = os.getenv("DART_API_KEY")
+DART_SUMMARY_URL = os.getenv("DART_SUMMARY_URL", "https://opendart.fss.or.kr/api/fnlttSinglAcnt.json")
+DART_ALL_URL     = os.getenv("DART_ALL_URL",     "https://opendart.fss.or.kr/api/fnlttSinglAcntAll.json")
+GEMINI_BASE_URL  = os.getenv("GEMINI_BASE_URL",  "https://generativelanguage.googleapis.com/v1beta/models")
+GEMINI_MODEL     = os.getenv("GEMINI_MODEL",     "gemini-2.0-flash")
+GROQ_API_URL     = os.getenv("GROQ_API_URL",     "https://api.groq.com/openai/v1/chat/completions")
+GROQ_MODEL       = os.getenv("GROQ_MODEL",       "llama-3.3-70b-versatile")
 
 # 분석 결과 메모리 캐시 {캐시키: 분석텍스트}
 _explain_cache: dict = {}
@@ -63,8 +70,8 @@ def financial():
     base_year = int(year)
     base_params = {"crtfc_key": DART_API_KEY, "corp_code": corp_code, "reprt_code": report_code}
 
-    URL_SUMMARY = "https://opendart.fss.or.kr/api/fnlttSinglAcnt.json"    # IS/BS 주요계정
-    URL_ALL     = "https://opendart.fss.or.kr/api/fnlttSinglAcntAll.json" # 전체
+    URL_SUMMARY = DART_SUMMARY_URL  # IS/BS 주요계정
+    URL_ALL     = DART_ALL_URL      # 전체
 
     def _get(url, y, fs_div, keep_sj, src_tag):
         """DART API 호출 후 fs_div·query_year·_src 태깅. keep_sj 지정 시 해당 sj_div만 반환"""
@@ -77,30 +84,29 @@ def financial():
             if keep_sj:
                 items = [i for i in items if i.get("sj_div") in keep_sj]
             for item in items:
-                item["fs_div"]     = fs_div
-                item["query_year"] = str(y)
-                item["_src"]       = src_tag
+                if not item.get("fs_div"):
+                    item["fs_div"] = fs_div
+                item["_src"] = src_tag
             return items
         except Exception:
             return []
 
-    # 12개 병렬 호출:
-    #  - fnlttSinglAcnt   IS/CIS 주요계정 → _src='main'  (매출액 등 정규화된 이름)
-    #  - fnlttSinglAcntAll BS/CF/SCE 전체 → _src='all'   (재무상태표·현금흐름·자본변동 상세)
-    years  = [base_year, base_year - 1, base_year - 2]
-    tasks  = (
-        [(URL_SUMMARY, y, fs, {"IS", "CIS"},       "main") for y in years for fs in ["CFS", "OFS"]] +
-        [(URL_ALL,     y, fs, {"BS", "CF", "SCE"}, "all")  for y in years for fs in ["CFS", "OFS"]]
-    )
+    # 2개 병렬 호출 (fnlttSinglAcntAll로 IS/CIS 포함 전체 조회)
+    # fnlttSinglAcnt는 fs_div 필터 없이 CFS+OFS를 혼합 반환하는 버그가 있어
+    # fs_div 필드가 응답에 포함되는 fnlttSinglAcntAll만 사용함
+    tasks = [
+        (URL_ALL, base_year, fs, {"BS", "IS", "CIS", "CF", "SCE"}, "all")
+        for fs in ["CFS", "OFS"]
+    ]
 
     try:
-        with ThreadPoolExecutor(max_workers=12) as ex:
+        with ThreadPoolExecutor(max_workers=2) as ex:
             combined: list = []
             for items in ex.map(lambda t: _get(*t), tasks):
                 combined.extend(items)
 
         if not combined:
-            return jsonify({"status": "013", "message": "조회된 데이터가 없습니다.", "list": []})
+            return jsonify({"status": "013", "message": "재무 데이터를 찾을 수 없습니다. 비상장사이거나 XBRL 미제출 회사는 이 API로 조회할 수 없습니다.", "list": []})
 
         return jsonify({"status": "000", "message": "정상",
                         "list": combined, "base_year": base_year})
@@ -117,15 +123,12 @@ def gemini_test():
     key_preview = (gemini_key[:8] + "…" + gemini_key[-4:]) if key_ok else "미설정"
 
     # 모델 테스트
-    test_models = ["gemini-2.0-flash", "gemini-2.0-flash-lite",
+    test_models = [GEMINI_MODEL, "gemini-2.0-flash-lite",
                    "gemini-1.5-flash", "gemini-1.5-flash-8b"]
     results = []
     if key_ok:
         for model in test_models:
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{model}:generateContent?key={gemini_key}"
-            )
+            url = f"{GEMINI_BASE_URL}/{model}:generateContent?key={gemini_key}"
             try:
                 r = requests.post(
                     url,
@@ -161,10 +164,10 @@ def gemini_test():
     if groq_key:
         try:
             rg = requests.post(
-                "https://api.groq.com/openai/v1/chat/completions",
+                GROQ_API_URL,
                 headers={"Authorization": f"Bearer {groq_key}",
                          "Content-Type": "application/json"},
-                json={"model": "llama-3.3-70b-versatile",
+                json={"model": GROQ_MODEL,
                       "messages": [{"role": "user", "content": "안녕"}],
                       "max_tokens": 10},
                 timeout=15,
@@ -277,7 +280,7 @@ def debug_data():
             "<h3>사용법: /api/debug?corp_code=00126380&year=2023&fs_div=CFS</h3>"
             "<p>삼성전자: corp_code=00126380</p>", 200)
 
-    url = "https://opendart.fss.or.kr/api/fnlttSinglAcntAll.json"
+    url = DART_ALL_URL
     params = {"crtfc_key": DART_API_KEY, "corp_code": corp_code,
               "bsns_year": year, "reprt_code": "11011", "fs_div": fs_div}
     try:
@@ -380,10 +383,7 @@ def build_gemini_prompt(data: dict) -> str:
 
 def _call_gemini(prompt: str, api_key: str) -> str:
     """Gemini API 호출 → 텍스트 반환 (실패 시 예외)"""
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.0-flash:generateContent?key={api_key}"
-    )
+    url = f"{GEMINI_BASE_URL}/{GEMINI_MODEL}:generateContent?key={api_key}"
     r = requests.post(
         url,
         json={"contents": [{"parts": [{"text": prompt}]}],
@@ -409,10 +409,10 @@ def _call_gemini(prompt: str, api_key: str) -> str:
 def _call_groq(prompt: str, api_key: str) -> str:
     """Groq API 호출 → 텍스트 반환 (실패 시 예외)"""
     r = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
+        GROQ_API_URL,
         headers={"Authorization": f"Bearer {api_key}",
                  "Content-Type": "application/json"},
-        json={"model": "llama-3.3-70b-versatile",
+        json={"model": GROQ_MODEL,
               "messages": [{"role": "user", "content": prompt}],
               "temperature": 0.7, "max_tokens": 2048},
         timeout=60,

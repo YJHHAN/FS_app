@@ -8,7 +8,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DART_API_KEY = os.getenv("DART_API_KEY")
+DART_API_KEY      = os.getenv("DART_API_KEY")
+DART_CORP_CODE_URL = os.getenv("DART_CORP_CODE_URL", "https://opendart.fss.or.kr/api/corpCode.xml")
 
 if not DART_API_KEY:
     raise ValueError("DART_API_KEY가 설정되지 않았습니다. .env 파일을 확인하세요.")
@@ -16,7 +17,7 @@ if not DART_API_KEY:
 
 def download_corp_code() -> pd.DataFrame:
     """DART 고유번호 ZIP 파일 다운로드 후 DataFrame 반환"""
-    url = "https://opendart.fss.or.kr/api/corpCode.xml"
+    url = DART_CORP_CODE_URL
     params = {"crtfc_key": DART_API_KEY}
 
     print("고유번호 파일 다운로드 중...")

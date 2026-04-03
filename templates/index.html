@@ -198,6 +198,75 @@
     .up   { color: var(--success); }
     .down { color: var(--danger); }
 
+    /* ── Ratio section ── */
+    #ratioSection {
+      display: none;
+      margin-bottom: 20px;
+    }
+    .ratio-section-title {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--secondary);
+      margin-bottom: 10px;
+    }
+    .ratio-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+    .ratio-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+    }
+    .ratio-cat {
+      font-size: .72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .ratio-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+    .ratio-tbl th {
+      text-align: right;
+      padding: 3px 6px 5px 0;
+      font-size: .7rem;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+    }
+    .ratio-tbl th:first-child { text-align: left; }
+    .ratio-tbl td {
+      padding: 7px 6px 7px 0;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: .84rem;
+    }
+    .ratio-tbl td.ri-name {
+      text-align: left;
+      font-weight: 400;
+      color: var(--secondary);
+      font-size: .81rem;
+      white-space: nowrap;
+      padding-right: 10px;
+    }
+    .ratio-tbl tr:last-child td { border-bottom: none; }
+    .ratio-tbl .ri-tooltip { font-size: .66rem; color: var(--muted); display: block; }
+    .r-pos  { color: var(--success); }
+    .r-neg  { color: var(--danger); }
+    .r-warn { color: var(--warn); }
+
     /* ── Chart area ── */
     #chartArea {
       display: none;
@@ -508,6 +577,7 @@
       .data-table tbody td { padding: 8px 8px; }
 
       #aiSection { padding: 18px 14px; }
+      .ratio-cards { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 380px) {
@@ -605,6 +675,108 @@
     </div>
   </div>
 
+  <!-- Ratio section -->
+  <div id="ratioSection">
+    <div class="ratio-section-title">주요 재무지표</div>
+    <div class="ratio-cards">
+
+      <!-- 수익성 -->
+      <div class="ratio-card">
+        <div class="ratio-cat">수익성</div>
+        <table class="ratio-tbl">
+          <thead>
+            <tr>
+              <th>지표</th>
+              <th id="rth-y0">-</th>
+              <th id="rth-y1">-</th>
+              <th id="rth-y2">-</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ri-name">
+                ROE
+                <span class="ri-tooltip">순이익 / 자본총계</span>
+              </td>
+              <td id="r-roe-0">-</td>
+              <td id="r-roe-1">-</td>
+              <td id="r-roe-2">-</td>
+            </tr>
+            <tr>
+              <td class="ri-name">
+                영업이익률
+                <span class="ri-tooltip">영업이익 / 매출액</span>
+              </td>
+              <td id="r-opm-0">-</td>
+              <td id="r-opm-1">-</td>
+              <td id="r-opm-2">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 안정성 -->
+      <div class="ratio-card">
+        <div class="ratio-cat">안정성</div>
+        <table class="ratio-tbl">
+          <thead>
+            <tr>
+              <th>지표</th>
+              <th id="rth2-y0">-</th>
+              <th id="rth2-y1">-</th>
+              <th id="rth2-y2">-</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ri-name">
+                부채비율
+                <span class="ri-tooltip">부채총계 / 자본총계</span>
+              </td>
+              <td id="r-dr-0">-</td>
+              <td id="r-dr-1">-</td>
+              <td id="r-dr-2">-</td>
+            </tr>
+            <tr>
+              <td class="ri-name">
+                유동비율
+                <span class="ri-tooltip">유동자산 / 유동부채</span>
+              </td>
+              <td id="r-cr-0">-</td>
+              <td id="r-cr-1">-</td>
+              <td id="r-cr-2">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 성장성 -->
+      <div class="ratio-card">
+        <div class="ratio-cat">성장성</div>
+        <table class="ratio-tbl">
+          <thead>
+            <tr>
+              <th>지표</th>
+              <th id="rth3-y0">-</th>
+              <th id="rth3-y1">-</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ri-name">
+                매출액증가율
+                <span class="ri-tooltip">전년 대비 매출액 변화율</span>
+              </td>
+              <td id="r-sgr-0">-</td>
+              <td id="r-sgr-1">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
   <!-- Chart area -->
   <div id="chartArea">
     <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
@@ -667,8 +839,8 @@
 <script>
   /* ─── 전역 상태 ─── */
   let selectedCorp = null;
-  let allData   = [];   // DART API 원본 데이터 (3개 연도 합산)
-  let baseYear  = null; // 사용자가 선택한 연도(당기)
+  let allData   = [];   // DART API 원본 (base_year 단일 조회 — thstrm/frmtrm/bfefrmtrm 필드 활용)
+  let baseYear  = null;
   let currentTab = 'BS';
   let currentFs  = 'CFS';
   let chartInstance = null;
@@ -681,13 +853,15 @@
     return isNaN(n) ? null : n / 1e8; // → 억원
   }
 
-  // thstrm_amount가 0·null이면 thstrm_add_amount(YTD 누적) 폴백
-  function getRowAmt(row) {
+  // DART 응답 필드별 금액 추출 (당기 / 전기 / 전전기)
+  function getCurAmt(row) {
     if (!row) return null;
     const v = parseAmt(row.thstrm_amount);
-    if (v !== null && v !== 0) return v;
-    return parseAmt(row.thstrm_add_amount);
+    if (v !== null) return v;
+    return parseAmt(row.thstrm_add_amount); // 분기 누적 폴백
   }
+  function getPrvAmt(row)  { return row ? parseAmt(row.frmtrm_amount)    : null; }
+  function getPrv2Amt(row) { return row ? parseAmt(row.bfefrmtrm_amount)  : null; }
 
   function fmtNum(n) {
     if (n === null || n === undefined) return '-';
@@ -795,7 +969,7 @@
   }
 
   function hideResults() {
-    ['summaryRow','chartArea','tableArea'].forEach(id => {
+    ['summaryRow','ratioSection','chartArea','tableArea'].forEach(id => {
       document.getElementById(id).style.display = 'none';
     });
   }
@@ -829,12 +1003,7 @@
         return;
       }
 
-      // ── 데이터 있는 최근 연도 자동 감지 ──────────────────────────
-      const requestedYear = data.base_year || parseInt(document.getElementById('yearSelect').value);
-      const yearsInData = [...new Set(allData.map(r => parseInt(r.query_year)))].sort((a,b) => b-a);
-      // 요청 연도 데이터가 있으면 그대로, 없으면 가장 최근 연도 사용
-      baseYear = yearsInData.includes(requestedYear) ? requestedYear
-               : (yearsInData[0] || requestedYear);
+      baseYear = data.base_year || parseInt(year);
 
       // ── CFS 데이터 없으면 OFS 자동 전환 ──────────────────────────
       const hasCFS = allData.some(r => r.fs_div === 'CFS');
@@ -855,39 +1024,40 @@
   }
 
   /* ─── 데이터 필터링 ─── */
-  // query_year 기반 조회 (3개 연도 각각)
-  function getFiltered(tab, fs) {
+  // BS/CF/SCE: 'all' 소스(fnlttSinglAcntAll) 우선
+  function getRows(tab, fs) {
+    const rows = allData.filter(r => r.sj_div === tab && r.fs_div === fs && r._src === 'all');
+    if (rows.length) return rows;
     return allData.filter(r => r.sj_div === tab && r.fs_div === fs);
   }
-  // BS/CF/SCE: 'all' 소스(fnlttSinglAcntAll) 우선, 없으면 전체 반환
-  function getYear(tab, fs, y) {
-    const yStr = String(y);
-    const all = allData.filter(r => r.sj_div === tab && r.fs_div === fs && r.query_year === yStr && r._src === 'all');
-    if (all.length) return all;
-    return allData.filter(r => r.sj_div === tab && r.fs_div === fs && r.query_year === yStr);
-  }
-  // IS: 'main' 소스(fnlttSinglAcnt) 우선 → 매출액이 정규화된 이름으로 포함
-  // fallback: 'all' 소스의 IS/CIS 항목 사용
-  function getYearIS(fs, y) {
-    const yStr = String(y);
-    const mainIS  = allData.filter(r => r._src === 'main' && r.fs_div === fs && r.query_year === yStr && (r.sj_div === 'IS' || r.sj_div === 'CIS'));
-    if (mainIS.length) return mainIS;
-    // main 데이터 없으면 all IS/CIS 합산
-    const allIS  = allData.filter(r => r._src === 'all' && r.fs_div === fs && r.query_year === yStr && r.sj_div === 'IS');
-    const allCIS = allData.filter(r => r._src === 'all' && r.fs_div === fs && r.query_year === yStr && r.sj_div === 'CIS');
-    if (!allIS.length) return allCIS;
-    if (!allCIS.length) return allIS;
-    const seen = new Set(allIS.map(r => r.account_nm));
-    return [...allIS, ...allCIS.filter(r => !seen.has(r.account_nm))];
+  // IS: 'main' 소스(fnlttSinglAcnt) 우선, IS/CIS 통합
+  function getRowsIS(fs) {
+    // fnlttSinglAcntAll 응답(fs_div 필드 포함)에서만 가져옴
+    // CFS 조회 → CFS 데이터만, OFS 조회 → OFS 데이터만 정확히 반환됨
+    const isRows  = allData.filter(r => r._src === 'all' && r.fs_div === fs && r.sj_div === 'IS');
+    const cisRows = allData.filter(r => r._src === 'all' && r.fs_div === fs && r.sj_div === 'CIS');
+
+    if (!isRows.length && !cisRows.length) return [];
+    if (!isRows.length)  return cisRows;
+    if (!cisRows.length) return isRows;
+
+    // IS, CIS 모두 있으면 IS 기준으로 중복 제거 후 CIS 고유 항목만 추가
+    const seen = new Set(isRows.map(r => r.account_nm));
+    return [...isRows, ...cisRows.filter(r => !seen.has(r.account_nm))];
   }
   function findInRows(rows, nm) {
-    return rows.find(r => r.account_nm.trim() === nm ||
-                          r.account_nm.includes(nm.replace('(손실)', '').replace('(손실)','').trim()));
+    // 정확히 일치하는 행 우선 — '지배기업소유주귀속자본총계' 등 유사 이름 오매칭 방지
+    const exact = rows.find(r => r.account_nm.trim() === nm);
+    if (exact) return exact;
+    // 없으면 포함 검색 (예: '당기순이익(손실)' ← '당기순이익' 검색)
+    const nm2 = nm.replace('(손실)', '').trim();
+    return rows.find(r => r.account_nm.includes(nm2));
   }
 
   /* ─── 전체 렌더 ─── */
   function renderAll() {
     renderSummary();
+    renderRatios();
     renderChart();
     renderTable();
     document.getElementById('summaryRow').style.display = 'grid';
@@ -903,37 +1073,93 @@
 
   /* ─── 요약 카드 ─── */
   function renderSummary() {
-    // CFS 우선, 없으면 OFS
-    function getIs(y) {
-      let d = getYearIS('CFS', y); if (!d.length) d = getYearIS('OFS', y); return d;
+    let isRows = getRowsIS('CFS'); if (!isRows.length) isRows = getRowsIS('OFS');
+    let bsRows = getRows('BS', 'CFS'); if (!bsRows.length) bsRows = getRows('BS', 'OFS');
+
+    const sales  = findInRows(isRows, '매출액');
+    const oi     = findInRows(isRows, '영업이익');
+    const ni     = findInRows(isRows, '당기순이익') || findInRows(isRows, '당기순이익(손실)');
+    const equity = findInRows(bsRows, '자본총계');
+
+    function set(valId, chgId, row) {
+      document.getElementById(valId).textContent = fmtNum(getCurAmt(row));
+      renderChange(chgId, getCurAmt(row), getPrvAmt(row));
     }
-    function getBs(y) {
-      let d = getYear('BS', 'CFS', y); if (!d.length) d = getYear('BS', 'OFS', y); return d;
+    set('s-sales',  's-sales-chg',  sales);
+    set('s-oi',     's-oi-chg',     oi);
+    set('s-ni',     's-ni-chg',     ni);
+    set('s-equity', 's-equity-chg', equity);
+  }
+
+  /* ─── 주요 재무지표 ─── */
+  function renderRatios() {
+    let isRows = getRowsIS(currentFs);
+    if (!isRows.length) isRows = getRowsIS(currentFs === 'CFS' ? 'OFS' : 'CFS');
+    let bsRows = getRows('BS', currentFs);
+    if (!bsRows.length) bsRows = getRows('BS', currentFs === 'CFS' ? 'OFS' : 'CFS');
+
+    function get3(rows, nm) {
+      const r = findInRows(rows, nm);
+      return r ? [getCurAmt(r), getPrvAmt(r), getPrv2Amt(r)] : [null, null, null];
     }
 
-    const isY0 = getIs(baseYear), isY1 = getIs(baseYear - 1);
-    const bsY0 = getBs(baseYear), bsY1 = getBs(baseYear - 1);
+    const [s0, s1, s2]   = get3(isRows, '매출액');
+    const [oi0, oi1, oi2] = get3(isRows, '영업이익');
+    const niRow = findInRows(isRows, '당기순이익') || findInRows(isRows, '당기순이익(손실)');
+    const [ni0, ni1, ni2] = niRow ? [getCurAmt(niRow), getPrvAmt(niRow), getPrv2Amt(niRow)] : [null, null, null];
+    const [eq0, eq1, eq2] = get3(bsRows, '자본총계');
+    const [db0, db1, db2] = get3(bsRows, '부채총계');
+    const [ca0, ca1, ca2] = get3(bsRows, '유동자산');
+    const [cl0, cl1, cl2] = get3(bsRows, '유동부채');
 
-    const sales  = findInRows(isY0, '매출액');
-    const oi     = findInRows(isY0, '영업이익');
-    const ni     = findInRows(isY0, '당기순이익') || findInRows(isY0, '당기순이익(손실)');
-    const equity = findInRows(bsY0, '자본총계');
-
-    const salesP  = findInRows(isY1, '매출액');
-    const oiP     = findInRows(isY1, '영업이익');
-    const niP     = findInRows(isY1, '당기순이익') || findInRows(isY1, '당기순이익(손실)');
-    const equityP = findInRows(bsY1, '자본총계');
-
-    function set(valId, chgId, row, rowP) {
-      const cur = getRowAmt(row);
-      const prv = getRowAmt(rowP);
-      document.getElementById(valId).textContent = fmtNum(cur);
-      renderChange(chgId, cur, prv);
+    function pct(n, d) {
+      return (n != null && d != null && d !== 0) ? (n / d) * 100 : null;
     }
-    set('s-sales',  's-sales-chg',  sales,  salesP);
-    set('s-oi',     's-oi-chg',     oi,     oiP);
-    set('s-ni',     's-ni-chg',     ni,     niP);
-    set('s-equity', 's-equity-chg', equity, equityP);
+    function growthRate(cur, prv) {
+      return (cur != null && prv != null && prv !== 0) ? ((cur - prv) / Math.abs(prv)) * 100 : null;
+    }
+
+    const roe = [pct(ni0, eq0), pct(ni1, eq1), pct(ni2, eq2)];
+    const opm = [pct(oi0, s0),  pct(oi1, s1),  pct(oi2, s2)];
+    const dr  = [pct(db0, eq0), pct(db1, eq1), pct(db2, eq2)];
+    const cr  = [pct(ca0, cl0), pct(ca1, cl1), pct(ca2, cl2)];
+    const sgr = [growthRate(s0, s1), growthRate(s1, s2)];
+
+    // 연도 레이블
+    const sp = allData.find(r => r.frmtrm_dt || r.bfefrmtrm_dt);
+    const y1 = sp ? ((/(\d{4})/.exec(sp.frmtrm_dt    || '') || [])[1] || String(baseYear - 1)) : String(baseYear - 1);
+    const y2 = sp ? ((/(\d{4})/.exec(sp.bfefrmtrm_dt || '') || [])[1] || String(baseYear - 2)) : String(baseYear - 2);
+
+    ['rth-y0','rth2-y0'].forEach(id => { document.getElementById(id).textContent = baseYear + '년'; });
+    ['rth-y1','rth2-y1'].forEach(id => { document.getElementById(id).textContent = y1 + '년'; });
+    ['rth-y2','rth2-y2'].forEach(id => { document.getElementById(id).textContent = y2 + '년'; });
+    document.getElementById('rth3-y0').textContent = baseYear + '/' + y1;
+    document.getElementById('rth3-y1').textContent = y1 + '/' + y2;
+
+    function setCell(id, v, colorFn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (v == null) { el.textContent = '-'; el.className = ''; return; }
+      el.textContent = v.toFixed(1) + '%';
+      el.className = colorFn ? colorFn(v) : (v >= 0 ? 'r-pos' : 'r-neg');
+    }
+
+    // 수익성: 높을수록 좋음
+    [0,1,2].forEach(i => setCell('r-roe-' + i, roe[i]));
+    [0,1,2].forEach(i => setCell('r-opm-' + i, opm[i]));
+
+    // 부채비율: 낮을수록 좋음 (100%이하 초록, 200%초과 빨강)
+    const drColor = v => v <= 100 ? 'r-pos' : v <= 200 ? 'r-warn' : 'r-neg';
+    [0,1,2].forEach(i => setCell('r-dr-' + i, dr[i], drColor));
+
+    // 유동비율: 높을수록 좋음 (150%이상 초록, 100%미만 빨강)
+    const crColor = v => v >= 150 ? 'r-pos' : v >= 100 ? 'r-warn' : 'r-neg';
+    [0,1,2].forEach(i => setCell('r-cr-' + i, cr[i], crColor));
+
+    // 매출액증가율: 양수 초록, 음수 빨강
+    [0,1].forEach(i => setCell('r-sgr-' + i, sgr[i]));
+
+    document.getElementById('ratioSection').style.display = 'block';
   }
 
   /* ─── 차트 ─── */
@@ -1015,56 +1241,39 @@
   }
 
   function renderChart() {
-    // 자본변동표: 차트 미지원
     if (currentTab === 'SCE') {
       showChartNote('자본변동표는 아래 상세 테이블에서 확인하세요.');
       return;
     }
 
-    // IS/CIS 통합 처리 후 나머지 탭은 기존대로
-    const _getY = (tab, fs, y) => tab === 'IS' ? getYearIS(fs, y) : getYear(tab, fs, y);
-    const y0 = _getY(currentTab, currentFs, baseYear);
-    const y1 = _getY(currentTab, currentFs, baseYear - 1);
-    const y2 = _getY(currentTab, currentFs, baseYear - 2);
-    const labels = [], cur = [], prv = [], prv2 = [];
+    const rows = currentTab === 'IS' ? getRowsIS(currentFs) : getRows(currentTab, currentFs);
     const lY0 = `${baseYear}년`, lY1 = `${baseYear-1}년`, lY2 = `${baseYear-2}년`;
+    const labels = [], cur = [], prv = [], prv2 = [];
 
     if (currentTab === 'CF') {
-      const anyY = y0.length ? y0 : (y1.length ? y1 : y2);
-      if (!anyY.length) { showChartNote('현금흐름표 데이터가 없습니다. (연결/별도 전환 또는 보고서 종류를 확인하세요)'); return; }
+      if (!rows.length) { showChartNote('현금흐름표 데이터가 없습니다. (연결/별도 전환 또는 보고서 종류를 확인하세요)'); return; }
       CF_KEYWORDS.forEach(kw => {
-        // 키워드에 해당하는 항목 중 ord가 가장 작은 것(최상위) 선택
-        const pick = arr => arr
+        const pick = rows
           .filter(r => r.account_nm.includes(kw))
           .sort((a, b) => safeOrd(a) - safeOrd(b))[0];
-        const anchor = pick(anyY);
-        if (!anchor) return;
-        const nm = anchor.account_nm;
-        const r0 = y0.find(r => r.account_nm === nm);
-        const r1 = y1.find(r => r.account_nm === nm);
-        const r2 = y2.find(r => r.account_nm === nm);
-        if (!r0 && !r1 && !r2) return;
-        labels.push(nm.length > 12 ? nm.slice(0, 12) + '…' : nm);
-        cur.push(getRowAmt(r0));
-        prv.push(getRowAmt(r1));
-        prv2.push(getRowAmt(r2));
+        if (!pick) return;
+        labels.push(pick.account_nm.length > 12 ? pick.account_nm.slice(0, 12) + '…' : pick.account_nm);
+        cur.push(getCurAmt(pick));
+        prv.push(getPrvAmt(pick));
+        prv2.push(getPrv2Amt(pick));
       });
       if (!labels.length) { showChartNote('현금흐름표 주요 항목을 찾을 수 없습니다.'); return; }
       buildBarChart(labels, cur, prv, prv2, lY0, lY1, lY2, true);
 
     } else {
-      // BS / IS: query_year별 thstrm_amount 비교
       const accts = currentTab === 'BS' ? BS_ACCOUNTS : IS_ACCOUNTS;
       accts.forEach(nm => {
-        const r0 = findInRows(y0, nm);
-        const r1 = findInRows(y1, nm);
-        const r2 = findInRows(y2, nm);
-        // 3개 연도 모두 없는 계정만 스킵 (당기 데이터 없어도 전기·전전기 표시)
-        if (!r0 && !r1 && !r2) return;
+        const r = findInRows(rows, nm);
+        if (!r) return;
         labels.push(nm);
-        cur.push(getRowAmt(r0));
-        prv.push(getRowAmt(r1));
-        prv2.push(getRowAmt(r2));
+        cur.push(getCurAmt(r));
+        prv.push(getPrvAmt(r));
+        prv2.push(getPrv2Amt(r));
       });
       if (!labels.length) { showChartNote('차트에 표시할 데이터가 없습니다.'); return; }
       buildBarChart(labels, cur, prv, prv2, lY0, lY1, lY2, false);
@@ -1174,26 +1383,8 @@
       });
     }
 
-    /* ── CF: 활동별 그룹 → 그룹 내 ord 유지 ── */
-    if (sjDiv === 'CF') {
-      function cfGroup(nm) {
-        if (/영업활동/.test(nm)) return 10;
-        if (/투자활동/.test(nm)) return 20;
-        if (/재무활동/.test(nm)) return 30;
-        if (/현금및현금성자산의/.test(nm)) return 40;
-        if (/기초.*(현금|현금성자산)/.test(nm)) return 50;
-        if (/기말.*(현금|현금성자산)/.test(nm)) return 60;
-        return -1;
-      }
-      return [...rows].sort((a, b) => {
-        const ga = cfGroup(a.account_nm), gb = cfGroup(b.account_nm);
-        const oa = safeOrd(a), ob = safeOrd(b);
-        if (ga >= 0 && gb >= 0) return ga !== gb ? ga - gb : oa - ob;
-        if (ga >= 0 && gb < 0)  return ga - ob;
-        if (ga < 0  && gb >= 0) return oa - gb;
-        return oa - ob;
-      });
-    }
+    /* ── CF: DART ord 필드가 이미 올바른 표시 순서(영업→투자→재무→기타)를 보장함 ── */
+    if (sjDiv === 'CF') return byOrd;
 
     return byOrd; // SCE: ord
   }
@@ -1201,17 +1392,29 @@
   /* 계정 계층 분류 (CSS row class) */
   function classifyRow(nm, sjDiv) {
     const n = nm.trim();
-    if (/총계$|합계$/.test(n)) return 'row-total';
-    if (/부채와자본/.test(n))  return 'row-total';
-    if (/매출총이익|매출총손익/.test(n))               return 'row-total';
-    if (/^영업이익|^영업손익/.test(n))                 return 'row-total';
-    if (/법인세차감전/.test(n))                         return 'row-total';
-    if (/^당기순이익|^당기순손익/.test(n))             return 'row-total';
-    if (/총포괄손익|포괄손익합계|총포괄이익/.test(n))  return 'row-total';
-    if (/영업활동(으로인한)?현금흐름/.test(n))         return 'row-total';
-    if (/투자활동(으로인한)?현금흐름/.test(n))         return 'row-total';
-    if (/재무활동(으로인한)?현금흐름/.test(n))         return 'row-total';
-    if (/현금및현금성자산의/.test(n))                  return 'row-total';
+    // 공통 합계 행
+    if (/총계$|합계$/.test(n))                          return 'row-total';
+    if (/부채와자본/.test(n))                            return 'row-total';
+    if (/매출총이익|매출총손익/.test(n))                 return 'row-total';
+    if (/^영업이익|^영업손익/.test(n))                   return 'row-total';
+    if (/법인세차감전/.test(n))                           return 'row-total';
+    if (/^당기순이익|^당기순손익/.test(n))               return 'row-total';
+    if (/총포괄손익|포괄손익합계|총포괄이익/.test(n))    return 'row-total';
+
+    if (sjDiv === 'CF') {
+      // 활동별 최상위 합계행 — 회사마다 표현이 달라 폭넓게 매칭
+      if (/영업활동.{0,15}현금/.test(n))                              return 'row-total';
+      if (/투자활동.{0,15}현금/.test(n))                              return 'row-total';
+      if (/재무활동.{0,15}현금/.test(n))                              return 'row-total';
+      if (/현금및현금성자산/.test(n))                                  return 'row-total';
+      if (/기초.*현금|기말.*현금/.test(n))                            return 'row-total';
+      // 활동 내 중간 섹션 헤더
+      if (/^당기순이익$|^당기순손실$|^당기순손익$/.test(n))          return 'row-section';
+      if (/^조정$|^조정합계$/.test(n))                               return 'row-section';
+      if (/자산부채의변동|영업활동.*변동|운전자본의변동/.test(n))     return 'row-section';
+      if (/^감가상각|^상각|^손상|^이자비용|^이자수익|^배당/.test(n)) return 'row-sub';
+      return 'row-detail';
+    }
     if (sjDiv === 'BS') {
       if (/^유동자산$|^비유동자산$|^유동부채$|^비유동부채$/.test(n)) return 'row-section';
       if (/지배기업소유주지분|비지배지분/.test(n)) return 'row-sub';
@@ -1220,75 +1423,54 @@
       if (/^매출액$|^수익\(매출액\)$|^영업수익$/.test(n)) return 'row-section';
       if (/^판매비|^관리비|^기타수익|^기타비용|^금융수익|^금융비용|^지분법/.test(n)) return 'row-sub';
     }
-    if (sjDiv === 'CF') {
-      if (/^당기순이익|^감가상각|^법인세|^이자|^배당/.test(n)) return 'row-sub';
-    }
     return 'row-detail';
   }
 
   function renderTable() {
+    // 전기/전전기 연도 레이블: DART 응답의 dt 필드에서 추출
+    const sample    = allData.find(r => r.frmtrm_dt || r.bfefrmtrm_dt);
+    const frmYear   = sample ? (/(\d{4})/.exec(sample.frmtrm_dt    || '') || [])[1] : null;
+    const bfeFrmYear = sample ? (/(\d{4})/.exec(sample.bfefrmtrm_dt || '') || [])[1] : null;
+
     document.getElementById('th-cur').textContent  = `${baseYear}년`;
-    document.getElementById('th-prv').textContent  = `${baseYear - 1}년`;
-    document.getElementById('th-prv2').textContent = `${baseYear - 2}년`;
+    document.getElementById('th-prv').textContent  = frmYear    ? `${frmYear}년`    : `${baseYear - 1}년`;
+    document.getElementById('th-prv2').textContent = bfeFrmYear ? `${bfeFrmYear}년` : `${baseYear - 2}년`;
 
     const tbody = document.getElementById('tableBody');
     tbody.innerHTML = '';
     const fsLabel = FS_LABEL[currentFs] || currentFs;
 
     function addSection(sj_div) {
-      // IS/CIS 통합
-      const _get = (div, y) =>
-        div === 'IS' ? getYearIS(currentFs, y) : getYear(div, currentFs, y);
+      const rows = sj_div === 'IS' ? getRowsIS(currentFs) : getRows(sj_div, currentFs);
+      if (!rows.length) return;
 
-      const raw0 = _get(sj_div, baseYear);
-      const raw1 = _get(sj_div, baseYear - 1);
-      const raw2 = _get(sj_div, baseYear - 2);
+      const sorted = sortRows(rows, sj_div);
+      const label  = SJ_LABEL[sj_div] || sj_div;
 
-      // 데이터가 하나도 없으면 섹션 미표시
-      if (!raw0.length && !raw1.length && !raw2.length) return;
-
-      // 계정 목록은 데이터가 있는 가장 최근 연도 기준
-      const primary = raw0.length ? raw0 : (raw1.length ? raw1 : raw2);
-      const rows0 = sortRows(primary, sj_div);
-
-      // 각 연도 account_nm → row 매핑
-      const makeMap = rows => { const m = {}; rows.forEach(r => { m[r.account_nm] = r; }); return m; };
-      const map0 = makeMap(raw0);
-      const map1 = makeMap(raw1);
-      const map2 = makeMap(raw2);
-
-      // 구분선 헤더
-      const label = SJ_LABEL[sj_div] || sj_div;
       const hdr = document.createElement('tr');
       hdr.className = 'section-header';
       hdr.innerHTML = `<td colspan="4">${label} (${fsLabel})</td>`;
       tbody.appendChild(hdr);
 
-      rows0.forEach(r => {
-        const r0 = map0[r.account_nm];
-        const r1 = map1[r.account_nm];
-        const r2 = map2[r.account_nm];
+      sorted.forEach(r => {
         const cls = classifyRow(r.account_nm, sj_div);
-        const tr = document.createElement('tr');
+        const tr  = document.createElement('tr');
         tr.className = cls;
         tr.innerHTML = `
           <td>${r.account_nm}</td>
-          <td>${fmtNum(getRowAmt(r0))}</td>
-          <td>${fmtNum(getRowAmt(r1))}</td>
-          <td>${fmtNum(getRowAmt(r2))}</td>
+          <td>${fmtNum(getCurAmt(r))}</td>
+          <td>${fmtNum(getPrvAmt(r))}</td>
+          <td>${fmtNum(getPrv2Amt(r))}</td>
         `;
         tbody.appendChild(tr);
       });
     }
 
-    if (currentTab === 'BS' || currentTab === 'IS') {
-      addSection('BS');
-      addSection('IS');
-    } else if (currentTab === 'CF') {
-      addSection('CF');
-    } else if (currentTab === 'SCE') {
-      addSection('SCE');
-    }
+    // 탭별로 해당 섹션만 표시 (Bug 1 수정)
+    if      (currentTab === 'BS')  addSection('BS');
+    else if (currentTab === 'IS')  addSection('IS');
+    else if (currentTab === 'CF')  addSection('CF');
+    else if (currentTab === 'SCE') addSection('SCE');
   }
 
   /* ─── 탭/FS 토글 ─── */
@@ -1306,54 +1488,30 @@
       document.querySelector('.fs-btn.active').classList.remove('active');
       btn.classList.add('active');
       currentFs = btn.dataset.fs;
-      if (allData.length) { renderChart(); renderTable(); }
+      if (allData.length) { renderSummary(); renderRatios(); renderChart(); renderTable(); }
     });
   });
 
   /* ─── Gemini AI 분석 ─── */
   function extractMetrics() {
-    // IS/CIS: getYearIS 사용 (main→all fallback 포함)
-    function findIS(keyword, year) {
+    function findVal(getAmtFn, sjDiv, keyword) {
       const fsList = [currentFs, currentFs === 'CFS' ? 'OFS' : 'CFS'];
       for (const fs of fsList) {
-        const rows = getYearIS(fs, year);
-        const row = rows.find(r => r.account_nm.includes(keyword));
-        if (row) { const v = getRowAmt(row); return v !== null ? Math.round(v) : null; }
+        const rows = sjDiv === 'IS' ? getRowsIS(fs) : getRows(sjDiv, fs);
+        const row  = rows.find(r => r.account_nm.includes(keyword));
+        if (row) { const v = getAmtFn(row); return v !== null ? Math.round(v) : null; }
       }
       return null;
     }
-    // BS/CF: getYear 사용 (all→fallback 포함)
-    function findAmt(sjDiv, keyword, year) {
-      const fsList = [currentFs, currentFs === 'CFS' ? 'OFS' : 'CFS'];
-      for (const fs of fsList) {
-        const rows = getYear(sjDiv, fs, year);
-        const row = rows.find(r => r.account_nm.includes(keyword));
-        if (row) { const v = getRowAmt(row); return v !== null ? Math.round(v) : null; }
-      }
-      return null;
-    }
+    const C = getCurAmt, P = getPrvAmt, P2 = getPrv2Amt;
     return {
-      sales_0:  findIS('매출액',    baseYear),
-      sales_1:  findIS('매출액',    baseYear - 1),
-      sales_2:  findIS('매출액',    baseYear - 2),
-      oi_0:     findIS('영업이익',   baseYear),
-      oi_1:     findIS('영업이익',   baseYear - 1),
-      oi_2:     findIS('영업이익',   baseYear - 2),
-      ni_0:     findIS('당기순이익', baseYear),
-      ni_1:     findIS('당기순이익', baseYear - 1),
-      ni_2:     findIS('당기순이익', baseYear - 2),
-      assets_0: findAmt('BS', '자산총계',   baseYear),
-      assets_1: findAmt('BS', '자산총계',   baseYear - 1),
-      assets_2: findAmt('BS', '자산총계',   baseYear - 2),
-      liab_0:   findAmt('BS', '부채총계',   baseYear),
-      liab_1:   findAmt('BS', '부채총계',   baseYear - 1),
-      liab_2:   findAmt('BS', '부채총계',   baseYear - 2),
-      equity_0: findAmt('BS', '자본총계',   baseYear),
-      equity_1: findAmt('BS', '자본총계',   baseYear - 1),
-      equity_2: findAmt('BS', '자본총계',   baseYear - 2),
-      ocf_0:    findAmt('CF', '영업활동',   baseYear),
-      ocf_1:    findAmt('CF', '영업활동',   baseYear - 1),
-      ocf_2:    findAmt('CF', '영업활동',   baseYear - 2),
+      sales_0:  findVal(C,  'IS', '매출액'),    sales_1:  findVal(P,  'IS', '매출액'),    sales_2:  findVal(P2, 'IS', '매출액'),
+      oi_0:     findVal(C,  'IS', '영업이익'),   oi_1:     findVal(P,  'IS', '영업이익'),   oi_2:     findVal(P2, 'IS', '영업이익'),
+      ni_0:     findVal(C,  'IS', '당기순이익'), ni_1:     findVal(P,  'IS', '당기순이익'), ni_2:     findVal(P2, 'IS', '당기순이익'),
+      assets_0: findVal(C,  'BS', '자산총계'),   assets_1: findVal(P,  'BS', '자산총계'),   assets_2: findVal(P2, 'BS', '자산총계'),
+      liab_0:   findVal(C,  'BS', '부채총계'),   liab_1:   findVal(P,  'BS', '부채총계'),   liab_2:   findVal(P2, 'BS', '부채총계'),
+      equity_0: findVal(C,  'BS', '자본총계'),   equity_1: findVal(P,  'BS', '자본총계'),   equity_2: findVal(P2, 'BS', '자본총계'),
+      ocf_0:    findVal(C,  'CF', '영업활동'),   ocf_1:    findVal(P,  'CF', '영업활동'),   ocf_2:    findVal(P2, 'CF', '영업활동'),
     };
   }
 
